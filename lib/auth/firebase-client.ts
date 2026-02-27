@@ -35,19 +35,17 @@ export function getFirebaseClient() {
     throw new Error('Firebase client can only be used on the client side');
   }
 
-  if (!app && typeof window !== 'undefined') {
-    app = initializeApp(firebaseConfig);
-  }
+  const firebaseApp =
+    app ?? getApps()[0] ?? initializeApp(firebaseConfig);
+  app = firebaseApp;
 
-  if (!auth) {
-    auth = getAuth(app);
-  }
+  const firebaseAuth = auth ?? getAuth(firebaseApp);
+  auth = firebaseAuth;
 
-  if (!db) {
-    db = getFirestore(app);
-  }
+  const firestore = db ?? getFirestore(firebaseApp);
+  db = firestore;
 
-  return { app, auth, db };
+  return { app: firebaseApp, auth: firebaseAuth, db: firestore };
 }
 
 // Auth providers

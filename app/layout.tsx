@@ -1,10 +1,7 @@
 import './globals.css';
 import type { Metadata, Viewport } from 'next';
-import { Manrope } from 'next/font/google';
 import { SWRConfig } from 'swr';
 import { getFirebaseSession } from '@/lib/auth/session-firebase';
-
-const manrope = Manrope({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
   title: {
@@ -85,7 +82,7 @@ export default async function RootLayout({
   return (
     <html
       lang="en"
-      className={`bg-white dark:bg-gray-950 text-black dark:text-white ${manrope.className}`}
+      className="bg-white dark:bg-gray-950 text-black dark:text-white"
     >
       <body className="min-h-[100dvh] bg-gray-50">
         <SWRConfig

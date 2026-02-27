@@ -7,9 +7,23 @@ import {
   updateTeamSubscription
 } from '@/lib/db/queries';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!, {
-  apiVersion: '2025-04-30.basil'
-});
+const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
+const missingStripeEnvError = new Error(
+  'STRIPE_SECRET_KEY environment variable is not set'
+);
+
+export const stripe = stripeSecretKey
+  ? new Stripe(stripeSecretKey, {
+      apiVersion: '2025-08-27.basil'
+    })
+  : (new Proxy(
+      {},
+      {
+        get() {
+          throw missingStripeEnvError;
+        }
+      }
+    ) as Stripe);
 
 // Checkout session types
 export type CheckoutMode = 'subscription' | 'payment';
@@ -33,8 +47,11 @@ export async function createCheckoutSession({
     redirect(`/sign-up?redirect=checkout&priceId=${priceId}`);
   }
 
-  const baseParams = {
-    payment_method_types: ['card'] as const,
+  const baseParams: Omit<
+    Stripe.Checkout.SessionCreateParams,
+    'mode' | 'subscription_data' | 'payment_intent_data'
+  > = {
+    payment_method_types: ['card'],
     line_items: [
       {
         price: priceId,
@@ -210,6 +227,10 @@ export async function handlePaymentIntentSucceeded(
 }
 
 export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 'recurring') {
+  if (!stripeSecretKey) {
+    return [];
+  }
+
   const prices = await stripe.prices.list({
     expand: ['data.product'],
     active: true,
@@ -229,6 +250,10 @@ export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 
 }
 
 export async function getStripeProducts() {
+  if (!stripeSecretKey) {
+    return [];
+  }
+
   const products = await stripe.products.list({
     active: true,
     expand: ['data.default_price']
