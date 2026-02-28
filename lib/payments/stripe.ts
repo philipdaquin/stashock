@@ -211,7 +211,7 @@ export async function handlePaymentIntentSucceeded(
 }
 
 export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 'recurring') {
-  if (!stripeSecretKey) {
+  if (!process.env.STRIPE_SECRET_KEY) {
     return [];
   }
 
@@ -234,7 +234,7 @@ export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 
 }
 
 export async function getStripeProducts() {
-  if (!stripeSecretKey) {
+  if (!process.env.STRIPE_SECRET_KEY) {
     return [];
   }
 

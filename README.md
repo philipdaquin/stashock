@@ -2,7 +2,7 @@
 
 A production-ready SaaS starter template built with **Next.js**, featuring authentication, payments, and a comprehensive dashboard for managing users and subscriptions.
 
-**Demo:** [https://launchkit.dev](https://launchkit.dev)
+**Demo: [https://getlaunchkit.vercel.app/](https://getlaunchkit.vercel.app)**
 **Repository:** [https://github.com/philipdaquin/launchkit](https://github.com/philipdaquin/launchkit)
 
 ---
