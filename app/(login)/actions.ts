@@ -75,7 +75,7 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
 
   if (!foundUser.passwordHash) {
     return {
-      error: 'This account does not have a password set. Please use a different sign-in method.',
+      error: 'Invalid email or password. Please try again.',
       email,
       password
     };
@@ -246,12 +246,13 @@ export const updatePassword = validatedActionWithUser(
   updatePasswordSchema,
   async (data, _, user) => {
     const { currentPassword, newPassword, confirmPassword } = data;
+
     if (!user.passwordHash) {
       return {
         currentPassword,
         newPassword,
         confirmPassword,
-        error: 'This account does not have a password set.'
+        error: 'Invalid request. Please contact support.'
       };
     }
 
@@ -312,10 +313,11 @@ export const deleteAccount = validatedActionWithUser(
   deleteAccountSchema,
   async (data, _, user) => {
     const { password } = data;
+
     if (!user.passwordHash) {
       return {
         password,
-        error: 'This account does not have a password set.'
+        error: 'Invalid request. Please contact support.'
       };
     }
 

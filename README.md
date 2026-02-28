@@ -1,122 +1,326 @@
-# Next.js SaaS Starter
+# 🚀 LaunchKit - SaaS Boilerplate
 
-
-link: 
-
-This is a starter template for building a SaaS application using **Next.js** with support for authentication, Stripe integration for payments, and a dashboard for logged-in users.
+A production-ready SaaS starter template built with **Next.js**, featuring authentication, payments, and a comprehensive dashboard for managing users and subscriptions.
 
 **Demo: [https://getlaunchkit.vercel.app/](https://getlaunchkit.vercel.app)**
+**Repository:** [https://github.com/philipdaquin/launchkit](https://github.com/philipdaquin/launchkit)
 
-## Features
+---
 
-- Marketing landing page (`/`) with animated Terminal element
-- Pricing page (`/pricing`) which connects to Stripe Checkout
-- Dashboard pages with CRUD operations on users/teams
-- Basic RBAC with Owner and Member roles
-- Subscription management with Stripe Customer Portal
-- Email/password authentication with JWTs stored to cookies
-- Global middleware to protect logged-in routes
-- Local middleware to protect Server Actions or validate Zod schemas
-- Activity logging system for any user events
+## ✨ Features
 
-## Tech Stack
+- **Marketing Landing Page** (`/`) - Beautiful landing page with animated Terminal element
+- **Pricing Page** (`/pricing`) - Connects to Stripe Checkout for subscriptions
+- **Authentication** - Email/password, Google, and Apple sign-in via Firebase
+- **Dashboard** - Full CRUD operations on users and teams
+- **RBAC** - Role-based access control with Owner and Member roles
+- **Subscriptions** - Stripe Customer Portal for subscription management
+- **Email Notifications** - Transactional emails via Resend
+- **Activity Logging** - Track user events and activities
+- **Middleware Protection** - Global middleware to protect logged-in routes
+- **Server Actions** - Local middleware for Server Action validation with Zod schemas
 
-- **Framework**: [Next.js](https://nextjs.org/)
-- **Database**: [Postgres](https://www.postgresql.org/)
-- **ORM**: [Drizzle](https://orm.drizzle.team/)
-- **Payments**: [Stripe](https://stripe.com/)
-- **UI Library**: [shadcn/ui](https://ui.shadcn.com/)
+---
 
-## Getting Started
+## 🛠 Tech Stack
+
+| Category | Technology |
+|----------|------------|
+| **Framework** | [Next.js](https://nextjs.org/) 14+ (App Router) |
+| **Language** | [TypeScript](https://www.typescriptlang.org/) |
+| **Database** | [Neon](https://neon.tech/) (PostgreSQL) |
+| **ORM** | [Drizzle ORM](https://orm.drizzle.team/) |
+| **Authentication** | [Firebase Auth](https://firebase.google.com/products/auth) |
+| **Payments** | [Stripe](https://stripe.com/) |
+| **Email** | [Resend](https://resend.com/) |
+| **UI Components** | [shadcn/ui](https://ui.shadcn.com/) |
+| **Styling** | [Tailwind CSS](https://tailwindcss.com/) |
+| **Forms** | [React Hook Form](https://react-hook-form.com/) + [Zod](https://zod.dev/) |
+| **Deployment** | [Vercel](https://vercel.com/) |
+
+---
+
+## 📋 Required Services & Keys
+
+Before running the project, you'll need to set up accounts and obtain API keys from the following services:
+
+### 1. Firebase (Authentication)
+
+1. Go to [firebase.google.com](https://firebase.google.com) and create a new project
+2. Enable **Authentication** in the Firebase Console:
+   - Sign-in method: **Email/Password**
+   - Sign-in method: **Google** (enable and configure OAuth consent)
+   - Sign-in method: **Apple** (if needed)
+3. Get your config from: **Project Settings → General → Your apps**
+4. Create OAuth credentials in **Project Settings → Integrations**:
+   - **Google**: Create credentials in Google Cloud Console
+   - **Apple**: Create credentials in Apple Developer Portal
+
+**Required Environment Variables:**
+```
+NEXT_PUBLIC_FIREBASE_API_KEY=
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=
+NEXT_PUBLIC_FIREBASE_APP_ID=
+FIREBASE_GOOGLE_CLIENT_ID=
+FIREBASE_GOOGLE_CLIENT_SECRET=
+FIREBASE_APPLE_CLIENT_ID=
+FIREBASE_APPLE_CLIENT_SECRET=
+```
+
+### 2. Stripe (Payments)
+
+1. Go to [stripe.com](https://stripe.com) and create an account
+2. Get your API keys from: **Developers → API keys**
+3. Create products and prices in **Products → Products**
+4. Set up webhooks in **Developers → Webhooks**
+
+**Required Environment Variables:**
+```
+STRIPE_SECRET_KEY=
+STRIPE_WEBHOOK_SECRET=
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=
+```
+
+### 3. Resend (Email)
+
+1. Go to [resend.com](https://resend.com) and sign up
+2. Get your API key from the dashboard
+3. Verify your domain for production emails (optional for development)
+
+**Required Environment Variables:**
+```
+RESEND_API_KEY=
+```
+
+### 4. Neon (Database)
+
+1. Go to [neon.tech](https://neon.tech) and sign up
+2. Create a new project
+3. Copy your connection string from **Connection Details**
+
+**Required Environment Variables:**
+```
+DATABASE_URL=
+```
+
+---
+
+## 🔧 Environment Variables
+
+Create a `.env` file in the root directory with the following variables:
 
 ```bash
-git clone https://github.com/nextjs/saas-starter
-cd saas-starter
+# ===========================================
+# Firebase (Authentication)
+# ===========================================
+NEXT_PUBLIC_FIREBASE_API_KEY=your_api_key
+NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=your_project_id.firebaseapp.com
+NEXT_PUBLIC_FIREBASE_PROJECT_ID=your_project_id
+NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=your_project_id.appspot.com
+NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=your_sender_id
+NEXT_PUBLIC_FIREBASE_APP_ID=1:your_app_id:web:your_app_id
+FIREBASE_GOOGLE_CLIENT_ID=your_google_client_id
+FIREBASE_GOOGLE_CLIENT_SECRET=your_google_client_secret
+FIREBASE_APPLE_CLIENT_ID=your_apple_client_id
+FIREBASE_APPLE_CLIENT_SECRET=your_apple_client_secret
+
+# ===========================================
+# Stripe (Payments)
+# ===========================================
+STRIPE_SECRET_KEY=sk_test_...
+STRIPE_WEBHOOK_SECRET=whsec_...
+NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+
+# ===========================================
+# Resend (Email)
+# ===========================================
+RESEND_API_KEY=re_...
+
+# ===========================================
+# Database
+# ===========================================
+DATABASE_URL=postgres://user:password@host.neon.tech/db?sslmode=require
+
+# ===========================================
+# App Config
+# ===========================================
+NEXT_PUBLIC_APP_URL=http://localhost:3000
+```
+
+---
+
+## 🏃 Getting Started
+
+### 1. Clone the Repository
+
+```bash
+git clone https://github.com/philipdaquin/launchkit.git
+cd launchkit
+```
+
+### 2. Install Dependencies
+
+```bash
 pnpm install
 ```
 
-## Running Locally
+### 3. Set Up Environment Variables
 
-[Install](https://docs.stripe.com/stripe-cli) and log in to your Stripe account:
+Copy the example environment file and fill in your credentials:
 
 ```bash
-stripe login
+cp .env.example .env
 ```
 
-Use the included setup script to create your `.env` file:
+### 4. Set Up the Database
+
+Run the database setup script to create your schema and seed data:
 
 ```bash
 pnpm db:setup
 ```
 
-Run the database migrations and seed the database with a default user and team:
+Or run migrations and seeding separately:
 
 ```bash
 pnpm db:migrate
 pnpm db:seed
 ```
 
-This will create the following user and team:
+This will create a default user and team:
+- **Email:** `test@test.com`
+- **Password:** `admin123`
 
-- User: `test@test.com`
-- Password: `admin123`
-
-You can also create new users through the `/sign-up` route.
-
-Finally, run the Next.js development server:
+### 5. Run Locally
 
 ```bash
 pnpm dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) in your browser to see the app in action.
+Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-You can listen for Stripe webhooks locally through their CLI to handle subscription change events:
+### 6. Stripe Webhooks (Development)
+
+To test payment flows locally, use the Stripe CLI:
 
 ```bash
+# Install Stripe CLI if you haven't
+# https://docs.stripe.com/stripe-cli
+
+# Login to your Stripe account
+stripe login
+
+# Forward webhooks to your local server
 stripe listen --forward-to localhost:3000/api/stripe/webhook
 ```
 
-## Testing Payments
+Copy the webhook signing secret output by the command and add it to your `.env` file as `STRIPE_WEBHOOK_SECRET`.
 
-To test Stripe payments, use the following test card details:
+---
 
-- Card Number: `4242 4242 4242 4242`
-- Expiration: Any future date
-- CVC: Any 3-digit number
+## 🧪 Testing Payments
 
-## Going to Production
+Use Stripe's test card details to simulate payments:
 
-When you're ready to deploy your SaaS application to production, follow these steps:
+| Field | Value |
+|-------|-------|
+| Card Number | `4242 4242 4242 4242` |
+| Expiration | Any future date (e.g., `12/30`) |
+| CVC | Any 3 digits (e.g., `123`) |
+| ZIP | Any valid ZIP code |
 
-### Set up a production Stripe webhook
+---
 
-1. Go to the Stripe Dashboard and create a new webhook for your production environment.
-2. Set the endpoint URL to your production API route (e.g., `https://yourdomain.com/api/stripe/webhook`).
-3. Select the events you want to listen for (e.g., `checkout.session.completed`, `customer.subscription.updated`).
+## 🚀 Deployment
 
 ### Deploy to Vercel
 
-1. Push your code to a GitHub repository.
-2. Connect your repository to [Vercel](https://vercel.com/) and deploy it.
-3. Follow the Vercel deployment process, which will guide you through setting up your project.
+1. **Push your code to GitHub:**
+   ```bash
+   git add .
+   git commit -m "Initial commit"
+   git remote add origin https://github.com/philipdaquin/launchkit.git
+   git push -u origin main
+   ```
 
-### Add environment variables
+2. **Connect to Vercel:**
+   - Go to [vercel.com](https://vercel.com)
+   - Import your GitHub repository
+   - Vercel will automatically detect Next.js
 
-In your Vercel project settings (or during deployment), add all the necessary environment variables. Make sure to update the values for the production environment, including:
+3. **Configure Environment Variables:**
+   Add all environment variables in the Vercel dashboard:
+   - Go to **Settings → Environment Variables**
+   - Add each variable from your `.env` file
 
-1. `BASE_URL`: Set this to your production domain.
-2. `STRIPE_SECRET_KEY`: Use your Stripe secret key for the production environment.
-3. `STRIPE_WEBHOOK_SECRET`: Use the webhook secret from the production webhook you created in step 1.
-4. `POSTGRES_URL`: Set this to your production database URL.
-5. `AUTH_SECRET`: Set this to a random string. `openssl rand -base64 32` will generate one.
+4. **Deploy:**
+   - Click **Deploy** and wait for the build to complete
 
-## Other Templates
+### Production Stripe Webhook
 
-While this template is intentionally minimal and to be used as a learning resource, there are other paid versions in the community which are more full-featured:
+1. Go to [Stripe Dashboard → Developers → Webhooks](https://dashboard.stripe.com/test/webhooks)
+2. Add endpoint: `https://your-domain.com/api/stripe/webhook`
+3. Select events:
+   - `checkout.session.completed`
+   - `customer.subscription.created`
+   - `customer.subscription.updated`
+   - `customer.subscription.deleted`
+   - `invoice.payment_succeeded`
+   - `invoice.payment_failed`
+4. Copy the **Signing Secret** and add it to Vercel as `STRIPE_WEBHOOK_SECRET`
 
-- https://achromatic.dev
-- https://shipfa.st
-- https://makerkit.dev
-- https://zerotoshipped.com
-- https://turbostarter.dev
+### Database Migration (Production)
+
+Run migrations on your production database:
+
+```bash
+pnpm db:migrate
+```
+
+Or use Neon's branch-based workflow for safer deployments.
+
+---
+
+## 📁 Project Structure
+
+```
+launchkit/
+├── app/                    # Next.js App Router
+│   ├── (auth)/            # Auth routes (sign-in, sign-up)
+│   ├── (dashboard)/       # Protected dashboard routes
+│   ├── (marketing)/       # Public marketing pages
+│   ├── api/               # API routes
+│   └── layout.tsx         # Root layout
+├── components/            # React components
+│   ├── ui/                # shadcn/ui components
+│   └── ...                # Feature-specific components
+├── lib/                   # Utility functions
+│   ├── db.ts              # Drizzle database client
+│   ├── firebase.ts        # Firebase configuration
+│   └── stripe.ts          # Stripe configuration
+├── db/                    # Database
+│   ├── schema.ts          # Drizzle schema
+│   └── migrations/        # Database migrations
+└── public/                # Static assets
+```
+
+---
+
+## 🤝 Contributing
+
+Contributions are welcome! Please feel free to submit a Pull Request.
+
+---
+
+## 📄 License
+
+MIT License - feel free to use this project for your own SaaS applications.
+
+---
+
+## 🙏 Acknowledgments
+
+This project builds upon the excellent [Next.js SaaS Starter](https://github.com/nextjs-saas-starter) template.
