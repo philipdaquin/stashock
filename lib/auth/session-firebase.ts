@@ -12,17 +12,16 @@ export interface FirebaseSession {
 }
 
 export async function getFirebaseSession(): Promise<FirebaseSession | null> {
-  try {
-    const cookieStore = await cookies();
-    const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
-    
-    if (!sessionCookie) {
-      return null;
-    }
+  // cookies() must be outside try/catch so React's PPR postpone signal can propagate
+  const cookieStore = await cookies();
+  const sessionCookie = cookieStore.get(SESSION_COOKIE_NAME)?.value;
 
-    // Verify the Firebase ID token
+  if (!sessionCookie) {
+    return null;
+  }
+
+  try {
     const decodedToken = await verifyIdToken(sessionCookie);
-    
     return {
       uid: decodedToken.uid,
       email: decodedToken.email as string | undefined,
