@@ -18,7 +18,7 @@ import {
   Star,
   Key,
   Link2,
-  Zap2,
+  PlugZap2,
   Workflow
 } from 'lucide-react';
 import { useState } from 'react';
@@ -154,9 +154,12 @@ export default function LandingPage() {
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
               </Link>
-              <Button size="lg" variant="outline" className="border-gray-700 text-white hover:bg-gray-800 text-lg px-8 h-14">
-                <Play className="mr-2 w-5 h-5" />
+              <Button size="lg" variant="outline" className="border-gray-700  bg-gray-700  hover:bg-gray-800 text-lg px-8 h-14">
+                <Play className="mr-2 w-5 h-5 text-white" />
+                <div className='text-white'>
                 Watch Demo
+
+                </div>
               </Button>
             </div>
 
@@ -374,7 +377,7 @@ export default function HomePage() {
               },
               {
                 step: '03',
-                icon: <Zap2 className="w-8 h-8" />,
+                icon: <PlugZap2 className="w-8 h-8" />,
                 title: 'Get Your Endpoint',
                 description: 'Receive your unique API endpoint ready for production use.'
               },
