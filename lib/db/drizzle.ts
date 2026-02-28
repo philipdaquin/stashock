@@ -1,13 +1,27 @@
-import { drizzle } from 'drizzle-orm/postgres-js';
+import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
 import dotenv from 'dotenv';
 
 dotenv.config();
 
-if (!process.env.POSTGRES_URL) {
-  throw new Error('POSTGRES_URL environment variable is not set');
-}
+const postgresUrl = process.env.POSTGRES_URL;
 
-export const client = postgres(process.env.POSTGRES_URL);
-export const db = drizzle(client, { schema });
+export const client = postgresUrl ? postgres(postgresUrl) : null;
+
+const missingDbEnvError = new Error(
+  'POSTGRES_URL environment variable is not set'
+);
+
+type Database = PostgresJsDatabase<typeof schema>;
+
+export const db = client
+  ? drizzle(client, { schema })
+  : (new Proxy(
+      {},
+      {
+        get() {
+          throw missingDbEnvError;
+        }
+      }
+    ) as Database);

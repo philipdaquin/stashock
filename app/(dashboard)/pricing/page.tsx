@@ -7,6 +7,7 @@ import { SubmitButton } from './submit-button';
 export const revalidate = 3600;
 
 export default async function PricingPage() {
+  const isStripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
   const [prices, products] = await Promise.all([
     getStripePrices(),
     getStripeProducts(),
@@ -32,6 +33,7 @@ export default async function PricingPage() {
             'Email Support',
           ]}
           priceId={basePrice?.id}
+          disabled={!isStripeConfigured || !basePrice?.id}
         />
         <PricingCard
           name={plusPlan?.name || 'Plus'}
@@ -44,6 +46,7 @@ export default async function PricingPage() {
             '24/7 Support + Slack Access',
           ]}
           priceId={plusPrice?.id}
+          disabled={!isStripeConfigured || !plusPrice?.id}
         />
       </div>
     </main>
@@ -57,6 +60,7 @@ function PricingCard({
   trialDays,
   features,
   priceId,
+  disabled = false,
 }: {
   name: string;
   price: number;
@@ -64,6 +68,7 @@ function PricingCard({
   trialDays: number;
   features: string[];
   priceId?: string;
+  disabled?: boolean;
 }) {
   return (
     <div className="pt-6">
@@ -87,7 +92,7 @@ function PricingCard({
       </ul>
       <form action={checkoutAction}>
         <input type="hidden" name="priceId" value={priceId} />
-        <SubmitButton />
+        <SubmitButton disabled={disabled} />
       </form>
     </div>
   );

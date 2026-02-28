@@ -1,5 +1,5 @@
-import { db } from './drizzle';
-import { users, teams, teamMembers } from './schema';
+import { db } from '@/lib/db/drizzle';
+import { users, teams, teamMembers } from '@/lib/db/schema';
 import { eq } from 'drizzle-orm';
 
 export interface CreateUserFromFirebaseParams {
@@ -57,7 +57,7 @@ export async function createUserFromFirebase({
   return newUser;
 }
 
-export async function createDefaultTeam(user: { id: number; name?: string }) {
+export async function createDefaultTeam(user: { id: number; name?: string | null }) {
   const teamName = user.name ? `${user.name}'s Team` : 'My Team';
 
   const [team] = await db

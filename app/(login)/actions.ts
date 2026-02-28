@@ -73,6 +73,14 @@ export const signIn = validatedAction(signInSchema, async (data, formData) => {
 
   const { user: foundUser, team: foundTeam } = userWithTeam[0];
 
+  if (!foundUser.passwordHash) {
+    return {
+      error: 'This account does not have a password set. Please use a different sign-in method.',
+      email,
+      password
+    };
+  }
+
   const isPasswordValid = await comparePasswords(
     password,
     foundUser.passwordHash
@@ -238,6 +246,14 @@ export const updatePassword = validatedActionWithUser(
   updatePasswordSchema,
   async (data, _, user) => {
     const { currentPassword, newPassword, confirmPassword } = data;
+    if (!user.passwordHash) {
+      return {
+        currentPassword,
+        newPassword,
+        confirmPassword,
+        error: 'This account does not have a password set.'
+      };
+    }
 
     const isPasswordValid = await comparePasswords(
       currentPassword,
@@ -296,6 +312,12 @@ export const deleteAccount = validatedActionWithUser(
   deleteAccountSchema,
   async (data, _, user) => {
     const { password } = data;
+    if (!user.passwordHash) {
+      return {
+        password,
+        error: 'This account does not have a password set.'
+      };
+    }
 
     const isPasswordValid = await comparePasswords(password, user.passwordHash);
     if (!isPasswordValid) {
