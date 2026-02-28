@@ -4,7 +4,6 @@ const nextConfig: NextConfig = {
   output: 'standalone',
   experimental: {
     ppr: true,
-    clientSegmentCache: true
   },
   // Ensure images from Firebase storage work
   images: {
