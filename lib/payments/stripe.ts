@@ -7,23 +7,7 @@ import {
   updateTeamSubscription
 } from '@/lib/db/queries';
 
-const stripeSecretKey = process.env.STRIPE_SECRET_KEY;
-const missingStripeEnvError = new Error(
-  'STRIPE_SECRET_KEY environment variable is not set'
-);
-
-export const stripe = stripeSecretKey
-  ? new Stripe(stripeSecretKey, {
-      apiVersion: '2025-08-27.basil'
-    })
-  : (new Proxy(
-      {},
-      {
-        get() {
-          throw missingStripeEnvError;
-        }
-      }
-    ) as Stripe);
+export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
 
 // Checkout session types
 export type CheckoutMode = 'subscription' | 'payment';
