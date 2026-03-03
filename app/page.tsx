@@ -111,7 +111,7 @@ export default function LandingPage() {
                 <Button variant="ghost" className="text-gray-300 hover:text-white">
                   Sign In
                 </Button>
-              </a>
+              </Link>
               <a href="https://buy.stripe.com/test_3cIaEXewE7gYd6x5090Jq01" target="_blank">
                 <Button className="bg-amber-500 hover:bg-amber-600 text-black font-medium">
                   Get Started
