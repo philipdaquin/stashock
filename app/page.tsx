@@ -111,12 +111,12 @@ export default function LandingPage() {
                 <Button variant="ghost" className="text-gray-300 hover:text-white">
                   Sign In
                 </Button>
-              </Link>
-              <Link href="/sign-up">
+              </a>
+              <a href="https://buy.stripe.com/test_3cIaEXewE7gYd6x5090Jq01" target="_blank">
                 <Button className="bg-amber-500 hover:bg-amber-600 text-black font-medium">
                   Get Started
                 </Button>
-              </Link>
+              </a>
             </div>
           </div>
         </div>
@@ -148,12 +148,12 @@ export default function LandingPage() {
             </p>
             
             <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
-              <Link href="/sign-up">
+              <a href="https://buy.stripe.com/test_3cIaEXewE7gYd6x5090Jq01" target="_blank">
                 <Button size="lg" className="bg-amber-500 hover:bg-amber-600 text-black text-lg px-8 h-14 font-semibold">
-                  Start Building Free
+                  Get LaunchKit - $49
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
-              </Link>
+              </a>
               <Button size="lg" variant="outline" className="border-gray-700  bg-gray-700  hover:bg-gray-800 text-lg px-8 h-14">
                 <Play className="mr-2 w-5 h-5 text-white" />
                 <div className='text-white'>
@@ -522,7 +522,7 @@ export default function HomePage() {
               </p>
               <div className="flex flex-col sm:flex-row items-center justify-center gap-4">
                 <Button size="lg" className="bg-black hover:bg-gray-900 text-white text-lg px-8 h-14 font-semibold">
-                  Start Building Free
+                  Get LaunchKit - $49
                   <ArrowRight className="ml-2 w-5 h-5" />
                 </Button>
                 <Button size="lg" variant="outline" className="border-2 border-black text-black hover:bg-black/10 text-lg px-8 h-14 font-semibold">
