@@ -2,11 +2,15 @@
 
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
-import { Card, CardContent, CardHeader, CardTitle } from '@/components/ui/card';
+import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Lock, Trash2, Loader2 } from 'lucide-react';
+import { Lock, Trash2, Loader2, ShieldCheck } from 'lucide-react';
 import { useActionState } from 'react';
 import { updatePassword, deleteAccount } from '@/app/(login)/actions';
+import { User } from '@/lib/db/schema';
+import useSWR from 'swr';
+
+const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 type PasswordState = {
   currentPassword?: string;
@@ -17,125 +21,151 @@ type PasswordState = {
 };
 
 type DeleteState = {
-  password?: string;
+  confirm?: string;
   error?: string;
   success?: string;
 };
 
 export default function SecurityPage() {
-  const [passwordState, passwordAction, isPasswordPending] = useActionState<
-    PasswordState,
-    FormData
-  >(updatePassword, {});
+  const { data: user } = useSWR<User>('/api/user', fetcher);
 
-  const [deleteState, deleteAction, isDeletePending] = useActionState<
-    DeleteState,
-    FormData
-  >(deleteAccount, {});
+  const [passwordState, passwordAction, isPasswordPending] = useActionState<PasswordState, FormData>(
+    updatePassword,
+    {}
+  );
+
+  const [deleteState, deleteAction, isDeletePending] = useActionState<DeleteState, FormData>(
+    deleteAccount,
+    {}
+  );
+
+  const hasPassword = Boolean(user?.passwordHash);
+  const isFirebaseUser = user?.authProvider === 'firebase' && !hasPassword;
 
   return (
     <section className="flex-1 p-4 lg:p-8">
-      <h1 className="text-lg lg:text-2xl font-medium bold text-gray-900 mb-6">
+      <h1 className="text-lg lg:text-2xl font-medium text-gray-900 mb-6">
         Security Settings
       </h1>
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Password</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <form className="space-y-4" action={passwordAction}>
-            <div>
-              <Label htmlFor="current-password" className="mb-2">
-                Current Password
-              </Label>
-              <Input
-                id="current-password"
-                name="currentPassword"
-                type="password"
-                autoComplete="current-password"
-                required
-                minLength={8}
-                maxLength={100}
-                defaultValue={passwordState.currentPassword}
-              />
-            </div>
-            <div>
-              <Label htmlFor="new-password" className="mb-2">
-                New Password
-              </Label>
-              <Input
-                id="new-password"
-                name="newPassword"
-                type="password"
-                autoComplete="new-password"
-                required
-                minLength={8}
-                maxLength={100}
-                defaultValue={passwordState.newPassword}
-              />
-            </div>
-            <div>
-              <Label htmlFor="confirm-password" className="mb-2">
-                Confirm New Password
-              </Label>
-              <Input
-                id="confirm-password"
-                name="confirmPassword"
-                type="password"
-                required
-                minLength={8}
-                maxLength={100}
-                defaultValue={passwordState.confirmPassword}
-              />
-            </div>
-            {passwordState.error && (
-              <p className="text-red-500 text-sm">{passwordState.error}</p>
-            )}
-            {passwordState.success && (
-              <p className="text-green-500 text-sm">{passwordState.success}</p>
-            )}
-            <Button
-              type="submit"
-              className="bg-orange-500 hover:bg-orange-600 text-white"
-              disabled={isPasswordPending}
-            >
-              {isPasswordPending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Updating...
-                </>
-              ) : (
-                <>
-                  <Lock className="mr-2 h-4 w-4" />
-                  Update Password
-                </>
-              )}
-            </Button>
-          </form>
-        </CardContent>
-      </Card>
 
-      <Card>
+      {/* Password Section */}
+      {hasPassword ? (
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Change Password</CardTitle>
+          </CardHeader>
+          <CardContent>
+            <form className="space-y-4" action={passwordAction}>
+              <div>
+                <Label htmlFor="current-password" className="mb-2">
+                  Current Password
+                </Label>
+                <Input
+                  id="current-password"
+                  name="currentPassword"
+                  type="password"
+                  autoComplete="current-password"
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  defaultValue={passwordState.currentPassword}
+                />
+              </div>
+              <div>
+                <Label htmlFor="new-password" className="mb-2">
+                  New Password
+                </Label>
+                <Input
+                  id="new-password"
+                  name="newPassword"
+                  type="password"
+                  autoComplete="new-password"
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  defaultValue={passwordState.newPassword}
+                />
+              </div>
+              <div>
+                <Label htmlFor="confirm-password" className="mb-2">
+                  Confirm New Password
+                </Label>
+                <Input
+                  id="confirm-password"
+                  name="confirmPassword"
+                  type="password"
+                  required
+                  minLength={8}
+                  maxLength={100}
+                  defaultValue={passwordState.confirmPassword}
+                />
+              </div>
+              {passwordState.error && (
+                <p className="text-red-500 text-sm">{passwordState.error}</p>
+              )}
+              {passwordState.success && (
+                <p className="text-green-500 text-sm">{passwordState.success}</p>
+              )}
+              <Button
+                type="submit"
+                className="bg-orange-500 hover:bg-orange-600 text-white"
+                disabled={isPasswordPending}
+              >
+                {isPasswordPending ? (
+                  <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Updating...</>
+                ) : (
+                  <><Lock className="mr-2 h-4 w-4" />Update Password</>
+                )}
+              </Button>
+            </form>
+          </CardContent>
+        </Card>
+      ) : (
+        <Card className="mb-8">
+          <CardHeader>
+            <CardTitle>Password</CardTitle>
+            <CardDescription>
+              {isFirebaseUser
+                ? 'Your account uses Google / social sign-in.'
+                : 'Loading security settings…'}
+            </CardDescription>
+          </CardHeader>
+          {isFirebaseUser && (
+            <CardContent>
+              <div className="flex items-center gap-3 text-sm text-gray-600 bg-blue-50 border border-blue-100 rounded-lg p-4">
+                <ShieldCheck className="h-5 w-5 text-blue-500 shrink-0" />
+                <span>
+                  Your account is secured through Google Sign-In. Password management
+                  is handled by your identity provider.
+                </span>
+              </div>
+            </CardContent>
+          )}
+        </Card>
+      )}
+
+      {/* Delete Account Section */}
+      <Card className="border-red-200">
         <CardHeader>
-          <CardTitle>Delete Account</CardTitle>
+          <CardTitle className="text-red-600">Delete Account</CardTitle>
+          <CardDescription>
+            Permanently delete your account and all associated data. This cannot be undone.
+          </CardDescription>
         </CardHeader>
         <CardContent>
-          <p className="text-sm text-gray-500 mb-4">
-            Account deletion is non-reversable. Please proceed with caution.
-          </p>
           <form action={deleteAction} className="space-y-4">
             <div>
-              <Label htmlFor="delete-password" className="mb-2">
-                Confirm Password
+              <Label htmlFor="confirm-delete" className="mb-2">
+                Type <span className="font-mono font-bold">DELETE</span> to confirm
               </Label>
               <Input
-                id="delete-password"
-                name="password"
-                type="password"
+                id="confirm-delete"
+                name="confirm"
+                type="text"
+                placeholder="DELETE"
                 required
-                minLength={8}
-                maxLength={100}
-                defaultValue={deleteState.password}
+                defaultValue={deleteState.confirm}
+                className="font-mono max-w-xs"
               />
             </div>
             {deleteState.error && (
@@ -148,15 +178,9 @@ export default function SecurityPage() {
               disabled={isDeletePending}
             >
               {isDeletePending ? (
-                <>
-                  <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                  Deleting...
-                </>
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Deleting…</>
               ) : (
-                <>
-                  <Trash2 className="mr-2 h-4 w-4" />
-                  Delete Account
-                </>
+                <><Trash2 className="mr-2 h-4 w-4" />Delete My Account</>
               )}
             </Button>
           </form>

@@ -7,10 +7,10 @@ import {
   CardContent,
   CardHeader,
   CardTitle,
-  CardFooter
+  CardDescription,
 } from '@/components/ui/card';
 import { customerPortalAction } from '@/lib/payments/actions';
-import { useActionState } from 'react';
+import { useActionState, useState } from 'react';
 import { TeamDataWithMembers, User } from '@/lib/db/schema';
 import { removeTeamMember, inviteTeamMember } from '@/app/(login)/actions';
 import useSWR from 'swr';
@@ -18,7 +18,18 @@ import { Suspense } from 'react';
 import { Input } from '@/components/ui/input';
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
 import { Label } from '@/components/ui/label';
-import { Loader2, PlusCircle } from 'lucide-react';
+import {
+  Loader2,
+  PlusCircle,
+  Settings,
+  Shield,
+  Activity,
+  CreditCard,
+  CheckCircle2,
+  AlertCircle,
+  Users
+} from 'lucide-react';
+import Link from 'next/link';
 
 type ActionState = {
   error?: string;
@@ -27,44 +38,134 @@ type ActionState = {
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
-function SubscriptionSkeleton() {
+function WelcomeCard() {
+  const { data: user } = useSWR<User>('/api/user', fetcher);
+  const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
+
+  const initials = ((user?.name || user?.email) ?? '')
+    .split(' ')
+    .map((n) => n[0])
+    .join('')
+    .toUpperCase()
+    .slice(0, 2);
+
+  const planName = teamData?.planName || 'Free';
+  const isActive =
+    teamData?.subscriptionStatus === 'active' ||
+    teamData?.subscriptionStatus === 'trialing';
+
   return (
-    <Card className="mb-8 h-[140px]">
-      <CardHeader>
-        <CardTitle>Team Subscription</CardTitle>
-      </CardHeader>
+    <Card className="mb-6">
+      <CardContent className="pt-6">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-16">
+            <AvatarImage src={user?.photoURL || ''} alt={user?.name || ''} />
+            <AvatarFallback className="text-xl">{initials}</AvatarFallback>
+          </Avatar>
+          <div>
+            <h2 className="text-2xl font-semibold text-gray-900">
+              Welcome back{user?.name ? `, ${user.name}` : ''}!
+            </h2>
+            <p className="text-gray-500">{user?.email}</p>
+            <div className="flex items-center gap-2 mt-1">
+              {isActive ? (
+                <CheckCircle2 className="h-4 w-4 text-green-500" />
+              ) : (
+                <AlertCircle className="h-4 w-4 text-gray-400" />
+              )}
+              <span className="text-sm text-gray-600">
+                {planName} plan
+                {teamData?.subscriptionStatus === 'trialing' && ' (trial)'}
+              </span>
+            </div>
+          </div>
+        </div>
+      </CardContent>
     </Card>
   );
 }
 
-function ManageSubscription() {
+function QuickActions() {
+  return (
+    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+      <Link href="/dashboard/general">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <Settings className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Edit Profile</span>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link href="/dashboard/security">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <Shield className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Security</span>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link href="/dashboard/activity">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <Activity className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Activity</span>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link href="/pricing">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <CreditCard className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Upgrade</span>
+          </CardContent>
+        </Card>
+      </Link>
+    </div>
+  );
+}
+
+function SubscriptionCard() {
   const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
+  const [isPortalPending, setIsPortalPending] = useState(false);
 
   return (
-    <Card className="mb-8">
+    <Card className="mb-6">
       <CardHeader>
-        <CardTitle>Team Subscription</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <CreditCard className="h-5 w-5" />
+          Subscription
+        </CardTitle>
       </CardHeader>
       <CardContent>
-        <div className="space-y-4">
-          <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center">
-            <div className="mb-4 sm:mb-0">
-              <p className="font-medium">
-                Current Plan: {teamData?.planName || 'Free'}
-              </p>
-              <p className="text-sm text-muted-foreground">
-                {teamData?.subscriptionStatus === 'active'
-                  ? 'Billed monthly'
-                  : teamData?.subscriptionStatus === 'trialing'
-                  ? 'Trial period'
-                  : 'No active subscription'}
-              </p>
-            </div>
-            <form action={customerPortalAction}>
-              <Button type="submit" variant="outline">
-                Manage Subscription
+        <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
+          <div>
+            <p className="font-medium text-lg">
+              {teamData?.planName || 'Free'} Plan
+            </p>
+            <p className="text-sm text-gray-500">
+              {teamData?.subscriptionStatus === 'active'
+                ? 'Active subscription'
+                : teamData?.subscriptionStatus === 'trialing'
+                ? 'Free trial active'
+                : 'No active subscription'}
+            </p>
+          </div>
+          <div className="flex gap-2">
+            {teamData?.stripeCustomerId ? (
+              <form action={customerPortalAction} onSubmit={() => setIsPortalPending(true)}>
+                <Button type="submit" variant="outline" disabled={isPortalPending}>
+                  {isPortalPending ? (
+                    <Loader2 className="h-4 w-4 animate-spin" />
+                  ) : (
+                    'Manage Billing'
+                  )}
+                </Button>
+              </form>
+            ) : (
+              <Button asChild className="bg-orange-500 hover:bg-orange-600 text-white">
+                <Link href="/pricing">Upgrade Plan</Link>
               </Button>
-            </form>
+            )}
           </div>
         </div>
       </CardContent>
@@ -72,215 +173,121 @@ function ManageSubscription() {
   );
 }
 
-function TeamMembersSkeleton() {
-  return (
-    <Card className="mb-8 h-[140px]">
-      <CardHeader>
-        <CardTitle>Team Members</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <div className="animate-pulse space-y-4 mt-1">
-          <div className="flex items-center space-x-4">
-            <div className="size-8 rounded-full bg-gray-200"></div>
-            <div className="space-y-2">
-              <div className="h-4 w-32 bg-gray-200 rounded"></div>
-              <div className="h-3 w-14 bg-gray-200 rounded"></div>
-            </div>
-          </div>
-        </div>
-      </CardContent>
-    </Card>
-  );
-}
-
-function TeamMembers() {
+function TeamMembersCard() {
   const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
-  const [removeState, removeAction, isRemovePending] = useActionState<
-    ActionState,
-    FormData
-  >(removeTeamMember, {});
+  const { data: user } = useSWR<User>('/api/user', fetcher);
+  const [removeState, removeAction, isRemovePending] = useActionState<ActionState, FormData>(
+    removeTeamMember,
+    {}
+  );
+  const [inviteState, inviteAction, isInvitePending] = useActionState<ActionState, FormData>(
+    inviteTeamMember,
+    {}
+  );
 
-  const getUserDisplayName = (user: Pick<User, 'id' | 'name' | 'email'>) => {
-    return user.name || user.email || 'Unknown User';
-  };
+  const isOwner = user?.role === 'owner';
 
-  if (!teamData?.teamMembers?.length) {
-    return (
-      <Card className="mb-8">
-        <CardHeader>
-          <CardTitle>Team Members</CardTitle>
-        </CardHeader>
-        <CardContent>
-          <p className="text-muted-foreground">No team members yet.</p>
-        </CardContent>
-      </Card>
-    );
-  }
+  const getUserDisplayName = (u: Pick<User, 'id' | 'name' | 'email'>) =>
+    u.name || u.email || 'Unknown User';
 
   return (
-    <Card className="mb-8">
+    <Card>
       <CardHeader>
-        <CardTitle>Team Members</CardTitle>
+        <CardTitle className="flex items-center gap-2">
+          <Users className="h-5 w-5" />
+          Team Members
+        </CardTitle>
+        <CardDescription>
+          {teamData?.teamMembers?.length || 0} member
+          {teamData?.teamMembers?.length !== 1 ? 's' : ''}
+        </CardDescription>
       </CardHeader>
       <CardContent>
-        <ul className="space-y-4">
-          {teamData.teamMembers.map((member, index) => (
-            <li key={member.id} className="flex items-center justify-between">
-              <div className="flex items-center space-x-4">
-                <Avatar>
-                  {/* 
-                    This app doesn't save profile images, but here
-                    is how you'd show them:
-
-                    <AvatarImage
-                      src={member.user.image || ''}
-                      alt={getUserDisplayName(member.user)}
-                    />
-                  */}
-                  <AvatarFallback>
-                    {getUserDisplayName(member.user)
-                      .split(' ')
-                      .map((n) => n[0])
-                      .join('')}
-                  </AvatarFallback>
-                </Avatar>
-                <div>
-                  <p className="font-medium">
-                    {getUserDisplayName(member.user)}
-                  </p>
-                  <p className="text-sm text-muted-foreground capitalize">
-                    {member.role}
-                  </p>
+        {teamData?.teamMembers?.length ? (
+          <ul className="space-y-3 mb-6">
+            {teamData.teamMembers.map((member, index) => (
+              <li key={member.id} className="flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <Avatar className="size-8">
+                    <AvatarFallback className="text-xs">
+                      {getUserDisplayName(member.user)
+                        .split(' ')
+                        .map((n) => n[0])
+                        .join('')
+                        .toUpperCase()
+                        .slice(0, 2)}
+                    </AvatarFallback>
+                  </Avatar>
+                  <div>
+                    <p className="text-sm font-medium">{getUserDisplayName(member.user)}</p>
+                    <p className="text-xs text-gray-500 capitalize">{member.role}</p>
+                  </div>
                 </div>
-              </div>
-              {index > 1 ? (
-                <form action={removeAction}>
-                  <input type="hidden" name="memberId" value={member.id} />
-                  <Button
-                    type="submit"
-                    variant="outline"
-                    size="sm"
-                    disabled={isRemovePending}
-                  >
-                    {isRemovePending ? 'Removing...' : 'Remove'}
-                  </Button>
-                </form>
-              ) : null}
-            </li>
-          ))}
-        </ul>
+                {index > 0 && isOwner && (
+                  <form action={removeAction}>
+                    <input type="hidden" name="memberId" value={member.id} />
+                    <Button type="submit" variant="outline" size="sm" disabled={isRemovePending}>
+                      Remove
+                    </Button>
+                  </form>
+                )}
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <p className="text-sm text-gray-500 mb-4">No team members yet.</p>
+        )}
+
         {removeState?.error && (
-          <p className="text-red-500 mt-4">{removeState.error}</p>
+          <p className="text-red-500 text-sm mb-4">{removeState.error}</p>
+        )}
+
+        {isOwner && (
+          <form action={inviteAction} className="space-y-3 border-t pt-4">
+            <p className="text-sm font-medium">Invite a Member</p>
+            <Input name="email" type="email" placeholder="Email address" required />
+            <RadioGroup defaultValue="member" name="role" className="flex gap-4">
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="member" id="member" />
+                <Label htmlFor="member" className="text-sm">Member</Label>
+              </div>
+              <div className="flex items-center gap-2">
+                <RadioGroupItem value="owner" id="owner" />
+                <Label htmlFor="owner" className="text-sm">Owner</Label>
+              </div>
+            </RadioGroup>
+            {inviteState?.error && <p className="text-red-500 text-sm">{inviteState.error}</p>}
+            {inviteState?.success && <p className="text-green-500 text-sm">{inviteState.success}</p>}
+            <Button
+              type="submit"
+              className="bg-orange-500 hover:bg-orange-600 text-white"
+              disabled={isInvitePending}
+            >
+              {isInvitePending ? (
+                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Inviting...</>
+              ) : (
+                <><PlusCircle className="mr-2 h-4 w-4" />Send Invite</>
+              )}
+            </Button>
+          </form>
         )}
       </CardContent>
     </Card>
   );
 }
 
-function InviteTeamMemberSkeleton() {
+export default function DashboardPage() {
   return (
-    <Card className="h-[260px]">
-      <CardHeader>
-        <CardTitle>Invite Team Member</CardTitle>
-      </CardHeader>
-    </Card>
-  );
-}
-
-function InviteTeamMember() {
-  const { data: user } = useSWR<User>('/api/user', fetcher);
-  const isOwner = user?.role === 'owner';
-  const [inviteState, inviteAction, isInvitePending] = useActionState<
-    ActionState,
-    FormData
-  >(inviteTeamMember, {});
-
-  return (
-    <Card>
-      <CardHeader>
-        <CardTitle>Invite Team Member</CardTitle>
-      </CardHeader>
-      <CardContent>
-        <form action={inviteAction} className="space-y-4">
-          <div>
-            <Label htmlFor="email" className="mb-2">
-              Email
-            </Label>
-            <Input
-              id="email"
-              name="email"
-              type="email"
-              placeholder="Enter email"
-              required
-              disabled={!isOwner}
-            />
-          </div>
-          <div>
-            <Label>Role</Label>
-            <RadioGroup
-              defaultValue="member"
-              name="role"
-              className="flex space-x-4"
-              disabled={!isOwner}
-            >
-              <div className="flex items-center space-x-2 mt-2">
-                <RadioGroupItem value="member" id="member" />
-                <Label htmlFor="member">Member</Label>
-              </div>
-              <div className="flex items-center space-x-2 mt-2">
-                <RadioGroupItem value="owner" id="owner" />
-                <Label htmlFor="owner">Owner</Label>
-              </div>
-            </RadioGroup>
-          </div>
-          {inviteState?.error && (
-            <p className="text-red-500">{inviteState.error}</p>
-          )}
-          {inviteState?.success && (
-            <p className="text-green-500">{inviteState.success}</p>
-          )}
-          <Button
-            type="submit"
-            className="bg-orange-500 hover:bg-orange-600 text-white"
-            disabled={isInvitePending || !isOwner}
-          >
-            {isInvitePending ? (
-              <>
-                <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                Inviting...
-              </>
-            ) : (
-              <>
-                <PlusCircle className="mr-2 h-4 w-4" />
-                Invite Member
-              </>
-            )}
-          </Button>
-        </form>
-      </CardContent>
-      {!isOwner && (
-        <CardFooter>
-          <p className="text-sm text-muted-foreground">
-            You must be a team owner to invite new members.
-          </p>
-        </CardFooter>
-      )}
-    </Card>
-  );
-}
-
-export default function SettingsPage() {
-  return (
-    <section className="flex-1 p-4 lg:p-8">
-      <h1 className="text-lg lg:text-2xl font-medium mb-6">Team Settings</h1>
-      <Suspense fallback={<SubscriptionSkeleton />}>
-        <ManageSubscription />
+    <section className="flex-1 p-4 lg:p-8 max-w-4xl">
+      <Suspense fallback={<div className="h-32 bg-gray-100 rounded-lg animate-pulse mb-6" />}>
+        <WelcomeCard />
       </Suspense>
-      <Suspense fallback={<TeamMembersSkeleton />}>
-        <TeamMembers />
+      <QuickActions />
+      <Suspense fallback={<div className="h-28 bg-gray-100 rounded-lg animate-pulse mb-6" />}>
+        <SubscriptionCard />
       </Suspense>
-      <Suspense fallback={<InviteTeamMemberSkeleton />}>
-        <InviteTeamMember />
+      <Suspense fallback={<div className="h-40 bg-gray-100 rounded-lg animate-pulse" />}>
+        <TeamMembersCard />
       </Suspense>
     </section>
   );
