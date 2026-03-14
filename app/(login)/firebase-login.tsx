@@ -19,7 +19,8 @@ import {
 export function FirebaseLogin({ mode = 'signin' }: { mode?: 'signin' | 'signup' }) {
   const router = useRouter();
   const searchParams = useSearchParams();
-  const redirect = searchParams.get('redirect') || '/dashboard';
+  const redirect =
+    searchParams.get('redirect') || (mode === 'signup' ? '/onboarding' : '/dashboard');
   
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');

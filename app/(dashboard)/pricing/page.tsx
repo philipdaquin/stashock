@@ -8,10 +8,7 @@ export const revalidate = 3600;
 
 export default async function PricingPage() {
   const isStripeConfigured = Boolean(process.env.STRIPE_SECRET_KEY);
-  const [prices, products] = await Promise.all([
-    getStripePrices(),
-    getStripeProducts(),
-  ]);
+  const [prices, products] = await Promise.all([getStripePrices(), getStripeProducts()]);
 
   const basePlan = products.find((product) => product.name === 'Base');
   const plusPlan = products.find((product) => product.name === 'Plus');
@@ -21,7 +18,21 @@ export default async function PricingPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
-      <div className="grid md:grid-cols-2 gap-8 max-w-xl mx-auto">
+      <div className="mx-auto mb-10 max-w-2xl text-center">
+        <p className="text-sm font-medium uppercase tracking-[0.2em] text-orange-500">
+          Pricing
+        </p>
+        <h1 className="mt-3 text-4xl font-semibold text-gray-900">
+          Simple plans for a simple SaaS starter
+        </h1>
+        <p className="mt-3 text-base text-gray-600">
+          These cards are intentionally lightweight so you can swap real
+          products, usage tiers, or annual plans in without redesigning the
+          whole billing UI.
+        </p>
+      </div>
+
+      <div className="grid md:grid-cols-2 gap-8 max-w-3xl mx-auto">
         <PricingCard
           name={basePlan?.name || 'Base'}
           price={basePrice?.unitAmount || 800}
@@ -49,6 +60,13 @@ export default async function PricingPage() {
           disabled={!isStripeConfigured || !plusPrice?.id}
         />
       </div>
+      {!isStripeConfigured && (
+        <p className="mx-auto mt-8 max-w-xl text-center text-sm text-gray-500">
+          Stripe keys are not configured yet, so checkout is disabled. The page
+          still renders as part of the scaffold and is safe to customize before
+          wiring live billing.
+        </p>
+      )}
     </main>
   );
 }

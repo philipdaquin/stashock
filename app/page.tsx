@@ -545,8 +545,8 @@ export default function HomePage() {
               <span className="text-xl font-bold">LaunchKit</span>
             </div>
             <div className="flex items-center gap-8 text-gray-400">
-              <a href="#" className="hover:text-white transition-colors">Privacy</a>
-              <a href="#" className="hover:text-white transition-colors">Terms</a>
+              <Link href="/privacy" className="hover:text-white transition-colors">Privacy</Link>
+              <Link href="/terms" className="hover:text-white transition-colors">Terms</Link>
               <a href="#" className="hover:text-white transition-colors">Twitter</a>
               <a href="#" className="hover:text-white transition-colors">GitHub</a>
             </div>

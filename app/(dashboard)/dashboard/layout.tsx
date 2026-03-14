@@ -4,7 +4,15 @@ import { useState } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
 import { Button } from '@/components/ui/button';
-import { Users, Settings, Shield, Activity, Menu } from 'lucide-react';
+import {
+  LayoutGrid,
+  Rocket,
+  CreditCard,
+  Settings,
+  Shield,
+  Activity,
+  Menu
+} from 'lucide-react';
 
 export default function DashboardLayout({
   children
@@ -15,11 +23,20 @@ export default function DashboardLayout({
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
 
   const navItems = [
-    { href: '/dashboard', icon: Users, label: 'Team' },
-    { href: '/dashboard/general', icon: Settings, label: 'General' },
+    { href: '/dashboard', icon: LayoutGrid, label: 'Overview' },
+    { href: '/onboarding', icon: Rocket, label: 'Onboarding' },
+    { href: '/dashboard/billing', icon: CreditCard, label: 'Billing' },
+    { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
     { href: '/dashboard/activity', icon: Activity, label: 'Activity' },
     { href: '/dashboard/security', icon: Shield, label: 'Security' }
   ];
+
+  const activeHref =
+    navItems.find((item) =>
+      item.href === '/dashboard'
+        ? pathname === item.href
+        : pathname.startsWith(item.href)
+    )?.href || '/dashboard';
 
   return (
     <div className="flex flex-col min-h-[calc(100dvh-68px)] max-w-7xl mx-auto w-full">
@@ -51,9 +68,9 @@ export default function DashboardLayout({
             {navItems.map((item) => (
               <Link key={item.href} href={item.href} passHref>
                 <Button
-                  variant={pathname === item.href ? 'secondary' : 'ghost'}
+                  variant={activeHref === item.href ? 'secondary' : 'ghost'}
                   className={`shadow-none my-1 w-full justify-start ${
-                    pathname === item.href ? 'bg-gray-100' : ''
+                    activeHref === item.href ? 'bg-gray-100' : ''
                   }`}
                   onClick={() => setIsSidebarOpen(false)}
                 >

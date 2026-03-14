@@ -1,14 +1,16 @@
 'use client';
 
+import Link from 'next/link';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Label } from '@/components/ui/label';
-import { Lock, Trash2, Loader2, ShieldCheck } from 'lucide-react';
-import { useActionState } from 'react';
+import { Lock, Trash2, Loader2, ShieldCheck, MailCheck } from 'lucide-react';
+import { useActionState, useState } from 'react';
 import { updatePassword, deleteAccount } from '@/app/(login)/actions';
 import { User } from '@/lib/db/schema';
 import useSWR from 'swr';
+import { sendVerificationEmailToCurrentUser } from '@/lib/auth/firebase-client';
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
@@ -28,6 +30,9 @@ type DeleteState = {
 
 export default function SecurityPage() {
   const { data: user } = useSWR<User>('/api/user', fetcher);
+  const [verifyLoading, setVerifyLoading] = useState(false);
+  const [verifyMessage, setVerifyMessage] = useState('');
+  const [verifyError, setVerifyError] = useState('');
 
   const [passwordState, passwordAction, isPasswordPending] = useActionState<PasswordState, FormData>(
     updatePassword,
@@ -42,11 +47,75 @@ export default function SecurityPage() {
   const hasPassword = Boolean(user?.passwordHash);
   const isFirebaseUser = user?.authProvider === 'firebase' && !hasPassword;
 
+  async function handleSendVerification() {
+    try {
+      setVerifyLoading(true);
+      setVerifyError('');
+      setVerifyMessage('');
+      await sendVerificationEmailToCurrentUser();
+      setVerifyMessage('Verification email sent. Check your inbox for the secure link.');
+    } catch (err: any) {
+      setVerifyError(err.message || 'Unable to send verification email right now.');
+    } finally {
+      setVerifyLoading(false);
+    }
+  }
+
   return (
     <section className="flex-1 p-4 lg:p-8">
       <h1 className="text-lg lg:text-2xl font-medium text-gray-900 mb-6">
-        Security Settings
+        Security & Access
       </h1>
+
+      <Card className="mb-8">
+        <CardHeader>
+          <CardTitle>Email verification</CardTitle>
+          <CardDescription>
+            This wires the verification flow into the live account UI instead of leaving it as a standalone route.
+          </CardDescription>
+        </CardHeader>
+        <CardContent className="space-y-4">
+          <div className="flex items-start gap-3 rounded-lg border border-gray-200 bg-gray-50 p-4">
+            <MailCheck className={`mt-0.5 h-5 w-5 shrink-0 ${user?.emailVerified ? 'text-green-600' : 'text-orange-500'}`} />
+            <div>
+              <p className="text-sm font-medium text-gray-900">
+                {user?.emailVerified ? 'Email verified' : 'Email verification pending'}
+              </p>
+              <p className="text-sm text-gray-600">
+                {user?.emailVerified
+                  ? 'This account is already verified.'
+                  : 'Send a verification email to test the full confirmation flow right now.'}
+              </p>
+            </div>
+          </div>
+
+          {!user?.emailVerified && (
+            <div className="flex flex-col gap-3 sm:flex-row">
+              <Button
+                type="button"
+                className="bg-orange-500 hover:bg-orange-600 text-white"
+                disabled={verifyLoading}
+                onClick={handleSendVerification}
+              >
+                {verifyLoading ? (
+                  <>
+                    <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                    Sending...
+                  </>
+                ) : (
+                  'Send verification email'
+                )}
+              </Button>
+              <Button asChild variant="outline">
+                <Link href="/verify-email">Open verification page</Link>
+              </Button>
+            </div>
+          )}
+
+          {verifyMessage && <p className="text-sm text-green-600">{verifyMessage}</p>}
+          {verifyError && <p className="text-sm text-red-500">{verifyError}</p>}
+        </CardContent>
+      </Card>
 
       {/* Password Section */}
       {hasPassword ? (

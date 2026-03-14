@@ -3,7 +3,10 @@ import type { Metadata, Viewport } from 'next';
 import { SWRConfig } from 'swr';
 import { getFirebaseSession } from '@/lib/auth/session-firebase';
 
+const siteUrl = process.env.BASE_URL || 'http://localhost:3000';
+
 export const metadata: Metadata = {
+  metadataBase: new URL(siteUrl),
   title: {
     default: 'Your SaaS - Build Faster, Scale Better',
     template: '%s | Your SaaS',
@@ -27,7 +30,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'en_US',
-    url: process.env.BASE_URL || 'https://your-saas.com',
+    url: siteUrl,
     siteName: 'Your SaaS',
     title: 'Your SaaS - Build Faster, Scale Better',
     description: 'Launch your SaaS product in record time with our comprehensive boilerplate.',

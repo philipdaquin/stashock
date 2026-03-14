@@ -42,8 +42,8 @@ export async function createCheckoutSession({
         quantity: 1
       }
     ],
-    success_url: `${process.env.BASE_URL}/api/stripe/checkout?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.BASE_URL}/pricing`,
+    success_url: `${process.env.BASE_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${process.env.BASE_URL}/billing/cancel`,
     customer: team?.stripeCustomerId || undefined,
     client_reference_id: user.id.toString(),
     allow_promotion_codes: true,
@@ -215,22 +215,27 @@ export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 
     return [];
   }
 
-  const prices = await stripe.prices.list({
-    expand: ['data.product'],
-    active: true,
-    type: type === 'both' ? undefined : type,
-  });
+  try {
+    const prices = await stripe.prices.list({
+      expand: ['data.product'],
+      active: true,
+      type: type === 'both' ? undefined : type,
+    });
 
-  return prices.data.map((price) => ({
-    id: price.id,
-    productId:
-      typeof price.product === 'string' ? price.product : price.product.id,
-    unitAmount: price.unit_amount,
-    currency: price.currency,
-    interval: price.recurring?.interval,
-    trialPeriodDays: price.recurring?.trial_period_days,
-    type: price.type,
-  }));
+    return prices.data.map((price) => ({
+      id: price.id,
+      productId:
+        typeof price.product === 'string' ? price.product : price.product.id,
+      unitAmount: price.unit_amount,
+      currency: price.currency,
+      interval: price.recurring?.interval,
+      trialPeriodDays: price.recurring?.trial_period_days,
+      type: price.type,
+    }));
+  } catch (error) {
+    console.error('Unable to load Stripe prices:', error);
+    return [];
+  }
 }
 
 export async function getStripeProducts() {
@@ -238,18 +243,23 @@ export async function getStripeProducts() {
     return [];
   }
 
-  const products = await stripe.products.list({
-    active: true,
-    expand: ['data.default_price']
-  });
+  try {
+    const products = await stripe.products.list({
+      active: true,
+      expand: ['data.default_price']
+    });
 
-  return products.data.map((product) => ({
-    id: product.id,
-    name: product.name,
-    description: product.description,
-    defaultPriceId:
-      typeof product.default_price === 'string'
-        ? product.default_price
-        : product.default_price?.id
-  }));
+    return products.data.map((product) => ({
+      id: product.id,
+      name: product.name,
+      description: product.description,
+      defaultPriceId:
+        typeof product.default_price === 'string'
+          ? product.default_price
+          : product.default_price?.id
+    }));
+  } catch (error) {
+    console.error('Unable to load Stripe products:', error);
+    return [];
+  }
 }

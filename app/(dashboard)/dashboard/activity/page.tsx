@@ -56,13 +56,13 @@ function formatAction(action: ActivityType): string {
     case ActivityType.UPDATE_ACCOUNT:
       return 'You updated your account';
     case ActivityType.CREATE_TEAM:
-      return 'You created a new team';
+      return 'Your starter workspace was created';
     case ActivityType.REMOVE_TEAM_MEMBER:
-      return 'You removed a team member';
+      return 'Access settings were updated';
     case ActivityType.INVITE_TEAM_MEMBER:
-      return 'You invited a team member';
+      return 'An account access invite was created';
     case ActivityType.ACCEPT_INVITATION:
-      return 'You accepted an invitation';
+      return 'An invited account was activated';
     default:
       return 'Unknown action occurred';
   }
@@ -79,6 +79,10 @@ export default async function ActivityPage() {
       <Card>
         <CardHeader>
           <CardTitle>Recent Activity</CardTitle>
+          <p className="text-sm text-gray-500">
+            Keep this lean for now. It covers the core audit trail most SaaS
+            starters need before compliance requirements get more involved.
+          </p>
         </CardHeader>
         <CardContent>
           {logs.length > 0 ? (

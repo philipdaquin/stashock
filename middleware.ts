@@ -6,7 +6,8 @@ const protectedRoutes = '/dashboard';
 
 export async function middleware(request: NextRequest) {
   const { pathname } = request.nextUrl;
-  const isProtectedRoute = pathname.startsWith(protectedRoutes);
+  const isProtectedRoute =
+    pathname.startsWith(protectedRoutes) || pathname.startsWith('/onboarding');
   const isAuthRoute = pathname.startsWith('/sign-in') || pathname.startsWith('/sign-up');
 
   // Check for Firebase session

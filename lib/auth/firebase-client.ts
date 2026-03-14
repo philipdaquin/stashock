@@ -9,7 +9,11 @@ import {
   signOut,
   onAuthStateChanged,
   User,
-  sendPasswordResetEmail as firebaseSendPasswordResetEmail
+  sendPasswordResetEmail as firebaseSendPasswordResetEmail,
+  verifyPasswordResetCode,
+  confirmPasswordReset,
+  applyActionCode,
+  sendEmailVerification as firebaseSendEmailVerification
 } from 'firebase/auth';
 import { 
   getFirestore, 
@@ -98,6 +102,34 @@ export async function signOutUser() {
 export async function sendPasswordReset(email: string) {
   const { auth } = getFirebaseClient();
   return firebaseSendPasswordResetEmail(auth, email);
+}
+
+export async function validatePasswordResetCode(code: string) {
+  const { auth } = getFirebaseClient();
+  return verifyPasswordResetCode(auth, code);
+}
+
+export async function completePasswordReset(code: string, newPassword: string) {
+  const { auth } = getFirebaseClient();
+  return confirmPasswordReset(auth, code, newPassword);
+}
+
+export async function verifyEmailActionCode(code: string) {
+  const { auth } = getFirebaseClient();
+  return applyActionCode(auth, code);
+}
+
+export async function sendVerificationEmailToCurrentUser() {
+  const { auth } = getFirebaseClient();
+
+  if (!auth.currentUser) {
+    throw new Error('You need to be signed in to verify your email.');
+  }
+
+  return firebaseSendEmailVerification(auth.currentUser, {
+    url: `${window.location.origin}/verify-email`,
+    handleCodeInApp: false,
+  });
 }
 
 // Get ID token

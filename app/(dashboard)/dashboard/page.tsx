@@ -10,37 +10,31 @@ import {
   CardDescription,
 } from '@/components/ui/card';
 import { customerPortalAction } from '@/lib/payments/actions';
-import { useActionState, useState } from 'react';
-import { TeamDataWithMembers, User } from '@/lib/db/schema';
-import { removeTeamMember, inviteTeamMember } from '@/app/(login)/actions';
+import { useState } from 'react';
+import { Team, User } from '@/lib/db/schema';
 import useSWR from 'swr';
 import { Suspense } from 'react';
-import { Input } from '@/components/ui/input';
-import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group';
-import { Label } from '@/components/ui/label';
 import {
   Loader2,
-  PlusCircle,
   Settings,
   Shield,
   Activity,
   CreditCard,
   CheckCircle2,
   AlertCircle,
-  Users
+  CircleDashed,
+  Sparkles,
+  ArrowRight,
+  UserCircle2,
+  Rocket
 } from 'lucide-react';
 import Link from 'next/link';
-
-type ActionState = {
-  error?: string;
-  success?: string;
-};
 
 const fetcher = (url: string) => fetch(url).then((res) => res.json());
 
 function WelcomeCard() {
   const { data: user } = useSWR<User>('/api/user', fetcher);
-  const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
+  const { data: billing } = useSWR<Team>('/api/team', fetcher);
 
   const initials = ((user?.name || user?.email) ?? '')
     .split(' ')
@@ -49,16 +43,18 @@ function WelcomeCard() {
     .toUpperCase()
     .slice(0, 2);
 
-  const planName = teamData?.planName || 'Free';
+  const planName = billing?.planName || 'Free';
   const isActive =
-    teamData?.subscriptionStatus === 'active' ||
-    teamData?.subscriptionStatus === 'trialing';
+    billing?.subscriptionStatus === 'active' ||
+    billing?.subscriptionStatus === 'trialing';
 
   return (
-    <Card className="mb-6">
-      <CardContent className="pt-6">
-        <div className="flex items-center gap-4">
-          <Avatar className="size-16">
+    <Card className="mb-6 overflow-hidden border-gray-200">
+      <CardContent className="relative pt-6">
+        <div className="absolute inset-x-0 top-0 h-24 bg-gradient-to-r from-orange-100 via-amber-50 to-transparent" />
+        <div className="relative flex flex-col gap-6 md:flex-row md:items-center md:justify-between">
+          <div className="flex items-center gap-4">
+            <Avatar className="size-16 border border-white shadow-sm">
             <AvatarImage src={user?.photoURL || ''} alt={user?.name || ''} />
             <AvatarFallback className="text-xl">{initials}</AvatarFallback>
           </Avatar>
@@ -75,8 +71,28 @@ function WelcomeCard() {
               )}
               <span className="text-sm text-gray-600">
                 {planName} plan
-                {teamData?.subscriptionStatus === 'trialing' && ' (trial)'}
+                {billing?.subscriptionStatus === 'trialing' && ' (trial)'}
               </span>
+            </div>
+          </div>
+          </div>
+
+          <div className="grid gap-3 sm:grid-cols-2">
+            <div className="rounded-2xl border border-gray-200 bg-white/80 px-4 py-3 shadow-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                Account
+              </p>
+              <p className="mt-1 text-sm font-medium text-gray-900">
+                {user?.emailVerified ? 'Verified and ready to ship' : 'Needs verification flow'}
+              </p>
+            </div>
+            <div className="rounded-2xl border border-gray-200 bg-white/80 px-4 py-3 shadow-sm">
+              <p className="text-xs font-medium uppercase tracking-wide text-gray-500">
+                Scaffold
+              </p>
+              <p className="mt-1 text-sm font-medium text-gray-900">
+                Billing, security, and settings are in place
+              </p>
             </div>
           </div>
         </div>
@@ -87,12 +103,36 @@ function WelcomeCard() {
 
 function QuickActions() {
   return (
-    <div className="grid grid-cols-2 sm:grid-cols-4 gap-4 mb-6">
+    <div className="grid grid-cols-2 sm:grid-cols-5 gap-4 mb-6">
+      <Link href="/dashboard/billing">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <CreditCard className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Billing</span>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link href="/onboarding">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <Rocket className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Onboarding</span>
+          </CardContent>
+        </Card>
+      </Link>
+      <Link href="/dashboard/settings">
+        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
+          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
+            <Sparkles className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Settings Hub</span>
+          </CardContent>
+        </Card>
+      </Link>
       <Link href="/dashboard/general">
         <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
           <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
-            <Settings className="h-6 w-6 text-orange-500" />
-            <span className="text-sm font-medium">Edit Profile</span>
+            <UserCircle2 className="h-6 w-6 text-orange-500" />
+            <span className="text-sm font-medium">Profile</span>
           </CardContent>
         </Card>
       </Link>
@@ -112,58 +152,59 @@ function QuickActions() {
           </CardContent>
         </Card>
       </Link>
-      <Link href="/pricing">
-        <Card className="cursor-pointer hover:border-orange-300 hover:shadow-sm transition-all">
-          <CardContent className="pt-6 pb-4 flex flex-col items-center text-center gap-2">
-            <CreditCard className="h-6 w-6 text-orange-500" />
-            <span className="text-sm font-medium">Upgrade</span>
-          </CardContent>
-        </Card>
-      </Link>
     </div>
   );
 }
 
 function SubscriptionCard() {
-  const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
+  const { data: billing } = useSWR<Team>('/api/team', fetcher);
   const [isPortalPending, setIsPortalPending] = useState(false);
 
   return (
-    <Card className="mb-6">
+    <Card className="mb-6 border-gray-200">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
           <CreditCard className="h-5 w-5" />
-          Subscription
+          Billing snapshot
         </CardTitle>
+        <CardDescription>
+          The essentials a basic SaaS app usually needs before feature gating.
+        </CardDescription>
       </CardHeader>
       <CardContent>
         <div className="flex flex-col sm:flex-row justify-between items-start sm:items-center gap-4">
           <div>
             <p className="font-medium text-lg">
-              {teamData?.planName || 'Free'} Plan
+              {billing?.planName || 'Free'} Plan
             </p>
             <p className="text-sm text-gray-500">
-              {teamData?.subscriptionStatus === 'active'
+              {billing?.subscriptionStatus === 'active'
                 ? 'Active subscription'
-                : teamData?.subscriptionStatus === 'trialing'
+                : billing?.subscriptionStatus === 'trialing'
                 ? 'Free trial active'
                 : 'No active subscription'}
             </p>
           </div>
           <div className="flex gap-2">
-            {teamData?.stripeCustomerId ? (
+            {billing?.stripeCustomerId ? (
               <form action={customerPortalAction} onSubmit={() => setIsPortalPending(true)}>
                 <Button type="submit" variant="outline" disabled={isPortalPending}>
                   {isPortalPending ? (
-                    <Loader2 className="h-4 w-4 animate-spin" />
+                    <>
+                      <Loader2 className="mr-2 h-4 w-4 animate-spin" />
+                      Opening...
+                    </>
                   ) : (
                     'Manage Billing'
                   )}
                 </Button>
               </form>
-            ) : (
+              ) : (
               <Button asChild className="bg-orange-500 hover:bg-orange-600 text-white">
-                <Link href="/pricing">Upgrade Plan</Link>
+                <Link href="/pricing">
+                  Upgrade Plan
+                  <ArrowRight className="ml-2 h-4 w-4" />
+                </Link>
               </Button>
             )}
           </div>
@@ -173,104 +214,33 @@ function SubscriptionCard() {
   );
 }
 
-function TeamMembersCard() {
-  const { data: teamData } = useSWR<TeamDataWithMembers>('/api/team', fetcher);
-  const { data: user } = useSWR<User>('/api/user', fetcher);
-  const [removeState, removeAction, isRemovePending] = useActionState<ActionState, FormData>(
-    removeTeamMember,
-    {}
-  );
-  const [inviteState, inviteAction, isInvitePending] = useActionState<ActionState, FormData>(
-    inviteTeamMember,
-    {}
-  );
-
-  const isOwner = user?.role === 'owner';
-
-  const getUserDisplayName = (u: Pick<User, 'id' | 'name' | 'email'>) =>
-    u.name || u.email || 'Unknown User';
+function BuildNextCard() {
+  const checkpoints = [
+    'Wire your product entities into the dashboard overview',
+    'Protect premium routes with the existing subscription fields',
+    'Extend settings only when real customer workflows demand it'
+  ];
 
   return (
-    <Card>
+    <Card className="border-gray-200">
       <CardHeader>
         <CardTitle className="flex items-center gap-2">
-          <Users className="h-5 w-5" />
-          Team Members
+          <CircleDashed className="h-5 w-5" />
+          What to build next
         </CardTitle>
         <CardDescription>
-          {teamData?.teamMembers?.length || 0} member
-          {teamData?.teamMembers?.length !== 1 ? 's' : ''}
+          A lighter scaffold means fewer opinionated screens to undo later.
         </CardDescription>
       </CardHeader>
       <CardContent>
-        {teamData?.teamMembers?.length ? (
-          <ul className="space-y-3 mb-6">
-            {teamData.teamMembers.map((member, index) => (
-              <li key={member.id} className="flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <Avatar className="size-8">
-                    <AvatarFallback className="text-xs">
-                      {getUserDisplayName(member.user)
-                        .split(' ')
-                        .map((n) => n[0])
-                        .join('')
-                        .toUpperCase()
-                        .slice(0, 2)}
-                    </AvatarFallback>
-                  </Avatar>
-                  <div>
-                    <p className="text-sm font-medium">{getUserDisplayName(member.user)}</p>
-                    <p className="text-xs text-gray-500 capitalize">{member.role}</p>
-                  </div>
-                </div>
-                {index > 0 && isOwner && (
-                  <form action={removeAction}>
-                    <input type="hidden" name="memberId" value={member.id} />
-                    <Button type="submit" variant="outline" size="sm" disabled={isRemovePending}>
-                      Remove
-                    </Button>
-                  </form>
-                )}
-              </li>
-            ))}
-          </ul>
-        ) : (
-          <p className="text-sm text-gray-500 mb-4">No team members yet.</p>
-        )}
-
-        {removeState?.error && (
-          <p className="text-red-500 text-sm mb-4">{removeState.error}</p>
-        )}
-
-        {isOwner && (
-          <form action={inviteAction} className="space-y-3 border-t pt-4">
-            <p className="text-sm font-medium">Invite a Member</p>
-            <Input name="email" type="email" placeholder="Email address" required />
-            <RadioGroup defaultValue="member" name="role" className="flex gap-4">
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="member" id="member" />
-                <Label htmlFor="member" className="text-sm">Member</Label>
-              </div>
-              <div className="flex items-center gap-2">
-                <RadioGroupItem value="owner" id="owner" />
-                <Label htmlFor="owner" className="text-sm">Owner</Label>
-              </div>
-            </RadioGroup>
-            {inviteState?.error && <p className="text-red-500 text-sm">{inviteState.error}</p>}
-            {inviteState?.success && <p className="text-green-500 text-sm">{inviteState.success}</p>}
-            <Button
-              type="submit"
-              className="bg-orange-500 hover:bg-orange-600 text-white"
-              disabled={isInvitePending}
-            >
-              {isInvitePending ? (
-                <><Loader2 className="mr-2 h-4 w-4 animate-spin" />Inviting...</>
-              ) : (
-                <><PlusCircle className="mr-2 h-4 w-4" />Send Invite</>
-              )}
-            </Button>
-          </form>
-        )}
+        <ul className="space-y-3">
+          {checkpoints.map((item) => (
+            <li key={item} className="flex items-start gap-3 text-sm text-gray-600">
+              <CheckCircle2 className="mt-0.5 h-4 w-4 shrink-0 text-green-600" />
+              <span>{item}</span>
+            </li>
+          ))}
+        </ul>
       </CardContent>
     </Card>
   );
@@ -287,7 +257,7 @@ export default function DashboardPage() {
         <SubscriptionCard />
       </Suspense>
       <Suspense fallback={<div className="h-40 bg-gray-100 rounded-lg animate-pulse" />}>
-        <TeamMembersCard />
+        <BuildNextCard />
       </Suspense>
     </section>
   );
