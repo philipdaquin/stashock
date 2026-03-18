@@ -14,11 +14,28 @@ A production-ready SaaS starter template built with **Next.js**, featuring authe
 - **Authentication** - Email/password, Google, and Apple sign-in via Firebase
 - **Dashboard** - Full CRUD operations on users and teams
 - **RBAC** - Role-based access control with Owner and Member roles
+- **Team Invitations** - Invite members via email with role assignment
 - **Subscriptions** - Stripe Customer Portal for subscription management
 - **Email Notifications** - Transactional emails via Resend
 - **Activity Logging** - Track user events and activities
 - **Middleware Protection** - Global middleware to protect logged-in routes
 - **Server Actions** - Local middleware for Server Action validation with Zod schemas
+
+---
+
+## 📐 Architecture
+
+Detailed architecture documentation is available in the [`architecture/`](architecture/README.md) folder, including:
+
+- High-level system diagrams
+- Database schema and ERD
+- Use case and activity diagrams
+- API design documentation
+- Frontend component hierarchy
+- State diagrams for authentication and subscriptions
+- Data flow diagrams
+
+Run `open architecture/README.md` to view the full documentation.
 
 ---
 
@@ -294,16 +311,16 @@ launchkit/
 │   ├── (marketing)/       # Public marketing pages
 │   ├── api/               # API routes
 │   └── layout.tsx         # Root layout
+├── architecture/          # Architecture documentation
 ├── components/            # React components
 │   ├── ui/                # shadcn/ui components
 │   └── ...                # Feature-specific components
 ├── lib/                   # Utility functions
-│   ├── db.ts              # Drizzle database client
-│   ├── firebase.ts        # Firebase configuration
-│   └── stripe.ts          # Stripe configuration
-├── db/                    # Database
-│   ├── schema.ts          # Drizzle schema
-│   └── migrations/        # Database migrations
+│   ├── db/                # Drizzle database client
+│   ├── auth/              # Firebase authentication
+│   ├── payments/          # Stripe integration
+│   ├── email/             # Resend email service
+│   └── services/          # Business logic services
 └── public/                # Static assets
 ```
 
