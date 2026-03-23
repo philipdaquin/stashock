@@ -11,7 +11,8 @@ import {
   Settings,
   Shield,
   Activity,
-  Menu
+  Menu,
+  Wrench
 } from 'lucide-react';
 
 export default function DashboardLayout({
@@ -25,6 +26,7 @@ export default function DashboardLayout({
   const navItems = [
     { href: '/dashboard', icon: LayoutGrid, label: 'Overview' },
     { href: '/onboarding', icon: Rocket, label: 'Onboarding' },
+    { href: '/dashboard/tools', icon: Wrench, label: 'Tools' },
     { href: '/dashboard/billing', icon: CreditCard, label: 'Billing' },
     { href: '/dashboard/settings', icon: Settings, label: 'Settings' },
     { href: '/dashboard/activity', icon: Activity, label: 'Activity' },
