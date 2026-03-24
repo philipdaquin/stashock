@@ -21,7 +21,6 @@ services:
     image: postgres
     restart: always
     user: postgres
-    container_name: postgres-container-test
     ports:
       - "5432:5432"
     volumes:
@@ -42,7 +41,6 @@ services:
   redis-db:
     image: redis:latest
     restart: always
-    container_name: redis-db
     command: [ "redis-server", "--protected-mode", "no" ]
     ports:
     - "6379:6379"
