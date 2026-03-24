@@ -308,6 +308,7 @@ Firebase handles user authentication (signing in with Google, Apple, or email).
 5. Create OAuth credentials:
    - **Google**: Go to [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials
    - **Apple**: Go to [Apple Developer Portal](https://developer.apple.com/)
+   - rename the firebase credentials as firebase-crendentials.json and make sure this is on .gitignore (THIS IS important for security)
 
 Add all these Firebase values to your `.env` file (see the Environment Variables section above).
 
