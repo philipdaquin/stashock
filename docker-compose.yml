@@ -1,66 +1,70 @@
 version: '3.8'
 
-services:
-  # Next.js application
-  web:
-    build:
-      context: .
-      dockerfile: Dockerfile
-      target: builder
-    ports:
-      - "3000:3000"
-    environment:
-      - NODE_ENV=development
-      - DATABASE_URL=${POSTGRES_URL}
-      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
-      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
-      - FIREBASE_PROJECT_ID=${FIREBASE_PROJECT_ID}
-      - FIREBASE_CLIENT_EMAIL=${FIREBASE_CLIENT_EMAIL}
-      - FIREBASE_PRIVATE_KEY=${FIREBASE_PRIVATE_KEY}
-      - NEXT_PUBLIC_FIREBASE_API_KEY=${NEXT_PUBLIC_FIREBASE_API_KEY}
-      - NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN=${NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN}
-      - NEXT_PUBLIC_FIREBASE_PROJECT_ID=${NEXT_PUBLIC_FIREBASE_PROJECT_ID}
-      - NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET=${NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET}
-      - NEXT_PUBLIC_FIREBASE_APP_ID=${NEXT_PUBLIC_FIREBASE_APP_ID}
-      - NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID=${NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID}
-      - RESEND_API_KEY=${RESEND_API_KEY}
-      - BASE_URL=http://localhost:3000
-      - AUTH_SECRET=${AUTH_SECRET}
-    volumes:
-      - .:/app
-      - /app/node_modules
-      - /app/.next
-    command: pnpm dev
-    depends_on:
-      - db
 
-  # PostgreSQL database (for local development)
-  db:
-    image: postgres:16-alpine
-    environment:
-      - POSTGRES_USER=postgres
-      - POSTGRES_PASSWORD=postgres
-      - POSTGRES_DB=saas_boilerplate
+services:
+  # server:
+  #   build:
+  #     context: .
+  #   depends_on:
+  #     postgres-db: 
+  #       condition: service_started
+  #     redis-db: 
+  #       condition: service_started
+  #   environment:
+  #     NODE_ENV: production
+  #   ports:
+  #     - 3000:3000
+  #   networks:
+  #     - service-local
+
+  postgres-db:
+    image: postgres
+    restart: always
+    user: postgres
+    container_name: postgres-container-test
     ports:
       - "5432:5432"
     volumes:
-      - postgres_data:/var/lib/postgresql/data
-      - ./init.sql:/docker-entrypoint-initdb.d/init.sql
-
-  # Stripe CLI (for local webhook testing)
-  stripe:
-    image: stripe/stripe-cli
-    command: listen --forward-to web:3000/api/stripe/webhook --secret ${STRIPE_WEBHOOK_SECRET}
+      - db-data:/var/lib/postgresql/data
     environment:
-      - STRIPE_SECRET_KEY=${STRIPE_SECRET_KEY}
-      - STRIPE_WEBHOOK_SECRET=${STRIPE_WEBHOOK_SECRET}
+      - POSTGRES_DB=platform
+      - POSTGRES_PASSWORD=password
+      - POSTGRES_USER=postgres
+    expose:
+      - 5432
+    healthcheck:
+      test: [ "CMD", "pg_isready" ]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - service-local
+  redis-db:
+    image: redis:latest
+    restart: always
+    container_name: redis-db
+    command: [ "redis-server", "--protected-mode", "no" ]
+    ports:
+    - "6379:6379"
+    networks:
+      - service-local
+  pg_proxy:
+    image: ghcr.io/neondatabase/wsproxy:latest
+    environment:
+      APPEND_PORT: 'postgres:5432'
+      ALLOW_ADDR_REGEX: '.*'
+      LOG_TRAFFIC: 'true'
+    ports:
+      - '5433:80'
     depends_on:
-      - web
-    profiles:
-      - stripe
-
+      - postgres-db
 volumes:
-  postgres_data:
+  db-data:
+
+
+networks:
+  service-local: 
+    external: false
 
 # Use this command to start only the web and db services:
 # docker-compose up web db
