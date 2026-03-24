@@ -1,7 +1,6 @@
-import { eq } from 'drizzle-orm';
 import Stripe from 'stripe';
-import { db } from '@/lib/db/drizzle';
-import { users, teams, teamMembers } from '@/lib/db/schema';
+import { teamRepository } from '@/lib/repositories/team-repository';
+import { userRepository } from '@/lib/repositories/user-repository';
 import { stripe } from '@/lib/payments/stripe';
 
 export async function syncCheckoutSession(sessionId: string) {
@@ -45,39 +44,26 @@ export async function syncCheckoutSession(sessionId: string) {
     throw new Error("No user ID found in session's client_reference_id.");
   }
 
-  const user = await db
-    .select()
-    .from(users)
-    .where(eq(users.id, Number(userId)))
-    .limit(1);
+  const user = await userRepository.findById(Number(userId));
 
-  if (user.length === 0) {
+  if (!user) {
     throw new Error('User not found in database.');
   }
 
-  const userTeam = await db
-    .select({
-      teamId: teamMembers.teamId,
-    })
-    .from(teamMembers)
-    .where(eq(teamMembers.userId, user[0].id))
-    .limit(1);
+  const userTeam = await teamRepository.findByUserId(user.id);
 
-  if (userTeam.length === 0) {
+  if (!userTeam || !userTeam.team) {
     throw new Error('User is not associated with any team.');
   }
 
-  await db
-    .update(teams)
-    .set({
-      stripeCustomerId: customerId,
-      stripeSubscriptionId: subscriptionId,
-      stripeProductId: productId,
-      planName: product.name,
-      subscriptionStatus: subscription.status,
-      updatedAt: new Date(),
-    })
-    .where(eq(teams.id, userTeam[0].teamId));
+  await teamRepository.updateById(userTeam.team.id, {
+    stripeCustomerId: customerId,
+    stripeSubscriptionId: subscriptionId,
+    stripeProductId: productId,
+    planName: product.name,
+    subscriptionStatus: subscription.status,
+    updatedAt: new Date(),
+  });
 
   return {
     customerId,

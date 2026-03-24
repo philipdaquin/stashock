@@ -1,6 +1,6 @@
-import { db } from '@/lib/db/drizzle';
-import { users, teams, teamMembers } from '@/lib/db/schema';
-import { eq } from 'drizzle-orm';
+import { userRepository } from '@/lib/repositories/user-repository';
+import { teamRepository } from '@/lib/repositories/team-repository';
+import type { NewUser } from '@/lib/db/schema';
 
 export interface CreateUserFromFirebaseParams {
   firebaseUid: string;
@@ -17,41 +17,29 @@ export async function createUserFromFirebase({
   photoURL,
   emailVerified = false,
 }: CreateUserFromFirebaseParams) {
-  // Check if user already exists by email
-  const existingUser = await db.query.users.findFirst({
-    where: eq(users.email, email),
-  });
+  const existingUser = await userRepository.findByEmail(email);
 
   if (existingUser) {
-    // Update existing user with Firebase UID if not already set
     if (!existingUser.firebaseUid) {
-      await db
-        .update(users)
-        .set({
-          firebaseUid,
-          photoURL: photoURL || existingUser.photoURL,
-          emailVerified: emailVerified || existingUser.emailVerified,
-          updatedAt: new Date(),
-        })
-        .where(eq(users.id, existingUser.id));
+      await userRepository.updateById(existingUser.id, {
+        firebaseUid,
+        photoURL: photoURL || existingUser.photoURL,
+        emailVerified: emailVerified || existingUser.emailVerified,
+        updatedAt: new Date(),
+      });
     }
     return existingUser;
   }
 
-  // Create new user
-  const [newUser] = await db
-    .insert(users)
-    .values({
-      firebaseUid,
-      email,
-      name,
-      photoURL,
-      emailVerified,
-      authProvider: 'firebase',
-    })
-    .returning();
+  const newUser = await userRepository.create({
+    firebaseUid,
+    email,
+    name,
+    photoURL,
+    emailVerified,
+    authProvider: 'firebase',
+  });
 
-  // Create default team for the user
   await createDefaultTeam(newUser);
 
   return newUser;
@@ -60,47 +48,21 @@ export async function createUserFromFirebase({
 export async function createDefaultTeam(user: { id: number; name?: string | null }) {
   const teamName = user.name ? `${user.name}'s Team` : 'My Team';
 
-  const [team] = await db
-    .insert(teams)
-    .values({
-      name: teamName,
-    })
-    .returning();
-
-  // Add user as team owner
-  await db.insert(teamMembers).values({
-    userId: user.id,
-    teamId: team.id,
-    role: 'owner',
+  const team = await teamRepository.create({
+    name: teamName,
   });
+
+  await teamRepository.addMember(team.id, user.id, 'owner');
 
   return team;
 }
 
 export async function getUserByFirebaseUid(firebaseUid: string) {
-  return db.query.users.findFirst({
-    where: eq(users.firebaseUid, firebaseUid),
-    with: {
-      teamMembers: {
-        with: {
-          team: true,
-        },
-      },
-    },
-  });
+  return userRepository.findWithTeamsByFirebaseUid(firebaseUid);
 }
 
 export async function getUserByEmail(email: string) {
-  return db.query.users.findFirst({
-    where: eq(users.email, email),
-    with: {
-      teamMembers: {
-        with: {
-          team: true,
-        },
-      },
-    },
-  });
+  return userRepository.findWithTeamsByEmail(email);
 }
 
 export async function updateUserFromFirebase(
@@ -111,11 +73,8 @@ export async function updateUserFromFirebase(
     emailVerified?: boolean;
   }
 ) {
-  await db
-    .update(users)
-    .set({
-      ...data,
-      updatedAt: new Date(),
-    })
-    .where(eq(users.firebaseUid, firebaseUid));
+  await userRepository.updateByFirebaseUid(firebaseUid, {
+    ...data,
+    updatedAt: new Date(),
+  });
 }

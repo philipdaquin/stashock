@@ -1,12 +1,12 @@
 import { initializeApp, getApps, cert } from 'firebase-admin/app';
 import { getAuth } from 'firebase-admin/auth';
 import { getFirestore } from 'firebase-admin/firestore';
+import { Env } from 'config/config';
 
 const firebaseAdminConfig = {
-  projectId: process.env.FIREBASE_PROJECT_ID,
-  clientEmail: process.env.FIREBASE_CLIENT_EMAIL,
-  // Handle both Vercel and local development
-  privateKey: process.env.FIREBASE_PRIVATE_KEY?.replace(/\\n/g, '\n'),
+  projectId: Env.firebaseProjectId,
+  clientEmail: Env.firebaseClientEmail,
+  privateKey: Env.firebasePrivateKey,
 };
 
 // Initialize Firebase Admin only once

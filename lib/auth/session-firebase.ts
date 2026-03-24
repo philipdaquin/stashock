@@ -1,5 +1,6 @@
 import { cookies } from 'next/headers';
 import { verifyIdToken } from './firebase';
+import { Env } from 'config/config';
 
 const SESSION_COOKIE_NAME = 'firebase-session';
 
@@ -43,7 +44,7 @@ export async function setFirebaseSession(idToken: string, rememberMe: boolean = 
   
   cookieStore.set(SESSION_COOKIE_NAME, idToken, {
     httpOnly: true,
-    secure: process.env.NODE_ENV === 'production',
+    secure: Env.isProduction,
     sameSite: 'lax',
     maxAge,
     path: '/',

@@ -1,11 +1,9 @@
 import { drizzle, type PostgresJsDatabase } from 'drizzle-orm/postgres-js';
 import postgres from 'postgres';
 import * as schema from './schema';
-import dotenv from 'dotenv';
+import { Env } from 'config/config';
 
-dotenv.config();
-
-const postgresUrl = process.env.POSTGRES_URL;
+const postgresUrl = Env.databaseUrl;
 
 export const client = postgresUrl ? postgres(postgresUrl) : null;
 

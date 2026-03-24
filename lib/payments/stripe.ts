@@ -1,15 +1,13 @@
 import Stripe from 'stripe';
 import { redirect } from 'next/navigation';
 import { Team } from '@/lib/db/schema';
-import {
-  getTeamByStripeCustomerId,
-  getUser,
-  updateTeamSubscription
-} from '@/lib/db/queries';
+import { Env } from 'config/config';
+import { teamRepository } from '@/lib/repositories/team-repository';
+import { userRepository } from '@/lib/repositories/user-repository';
+import { getFirebaseSession } from '@/lib/auth/session-firebase';
 
-export const stripe = new Stripe(process.env.STRIPE_SECRET_KEY!);
+export const stripe = new Stripe(Env.stripeSecretKey!);
 
-// Checkout session types
 export type CheckoutMode = 'subscription' | 'payment';
 
 export interface CreateCheckoutParams {
@@ -25,8 +23,12 @@ export async function createCheckoutSession({
   mode = 'subscription',
   metadata = {}
 }: CreateCheckoutParams) {
-  const user = await getUser();
+  const session = await getFirebaseSession();
+  if (!session) {
+    redirect(`/sign-up?redirect=checkout&priceId=${priceId}`);
+  }
 
+  const user = await userRepository.findByFirebaseUid(session.uid);
   if (!user) {
     redirect(`/sign-up?redirect=checkout&priceId=${priceId}`);
   }
@@ -42,18 +44,17 @@ export async function createCheckoutSession({
         quantity: 1
       }
     ],
-    success_url: `${process.env.BASE_URL}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
-    cancel_url: `${process.env.BASE_URL}/billing/cancel`,
+    success_url: `${Env.baseUrl}/billing/success?session_id={CHECKOUT_SESSION_ID}`,
+    cancel_url: `${Env.baseUrl}/billing/cancel`,
     customer: team?.stripeCustomerId || undefined,
     client_reference_id: user.id.toString(),
     allow_promotion_codes: true,
   };
 
-  let session: Stripe.Checkout.Session;
+  let checkoutSession: Stripe.Checkout.Session;
 
   if (mode === 'subscription') {
-    // Subscription checkout
-    session = await stripe.checkout.sessions.create({
+    checkoutSession = await stripe.checkout.sessions.create({
       ...baseParams,
       mode: 'subscription',
       subscription_data: {
@@ -66,8 +67,7 @@ export async function createCheckoutSession({
       },
     });
   } else {
-    // One-time payment checkout
-    session = await stripe.checkout.sessions.create({
+    checkoutSession = await stripe.checkout.sessions.create({
       ...baseParams,
       mode: 'payment',
       payment_intent_data: {
@@ -80,7 +80,7 @@ export async function createCheckoutSession({
     });
   }
 
-  redirect(session.url!);
+  redirect(checkoutSession.url!);
 }
 
 export async function createOneTimePayment({
@@ -159,7 +159,7 @@ export async function createCustomerPortalSession(team: Team) {
 
   return stripe.billingPortal.sessions.create({
     customer: team.stripeCustomerId,
-    return_url: `${process.env.BASE_URL}/dashboard`,
+    return_url: `${Env.baseUrl}/dashboard`,
     configuration: configuration.id
   });
 }
@@ -171,7 +171,7 @@ export async function handleSubscriptionChange(
   const subscriptionId = subscription.id;
   const status = subscription.status;
 
-  const team = await getTeamByStripeCustomerId(customerId);
+  const team = await teamRepository.findByStripeCustomerId(customerId);
 
   if (!team) {
     console.error('Team not found for Stripe customer:', customerId);
@@ -180,14 +180,14 @@ export async function handleSubscriptionChange(
 
   if (status === 'active' || status === 'trialing') {
     const plan = subscription.items.data[0]?.plan;
-    await updateTeamSubscription(team.id, {
+    await teamRepository.updateSubscription(team.id, {
       stripeSubscriptionId: subscriptionId,
       stripeProductId: plan?.product as string,
       planName: (plan?.product as Stripe.Product).name,
       subscriptionStatus: status
     });
   } else if (status === 'canceled' || status === 'unpaid') {
-    await updateTeamSubscription(team.id, {
+    await teamRepository.updateSubscription(team.id, {
       stripeSubscriptionId: null,
       stripeProductId: null,
       planName: null,
@@ -196,7 +196,6 @@ export async function handleSubscriptionChange(
   }
 }
 
-// Handle one-time payment webhooks
 export async function handlePaymentIntentSucceeded(
   paymentIntent: Stripe.PaymentIntent
 ) {
@@ -206,12 +205,10 @@ export async function handlePaymentIntentSucceeded(
     amount: paymentIntent.amount,
     metadata,
   });
-  
-  // Add your custom logic here (e.g., grant access, send product, etc.)
 }
 
 export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 'recurring') {
-  if (!process.env.STRIPE_SECRET_KEY) {
+  if (!Env.stripeSecretKey) {
     return [];
   }
 
@@ -239,7 +236,7 @@ export async function getStripePrices(type: 'recurring' | 'one_time' | 'both' = 
 }
 
 export async function getStripeProducts() {
-  if (!process.env.STRIPE_SECRET_KEY) {
+  if (!Env.stripeSecretKey) {
     return [];
   }
 

@@ -1,6 +1,7 @@
 import { Resend } from 'resend';
+import { Env } from 'config/config';
 
-const resend = new Resend(process.env.RESEND_API_KEY);
+const resend = new Resend(Env.resendApiKey);
 
 export interface EmailOptions {
   to: string;
@@ -12,7 +13,7 @@ export interface EmailOptions {
 export async function sendEmail({ to, subject, html, text }: EmailOptions) {
   try {
     const data = await resend.emails.send({
-      from: process.env.EMAIL_FROM || 'Your SaaS <onboarding@resend.dev>',
+      from: Env.emailFrom,
       to,
       subject,
       html,
@@ -48,7 +49,7 @@ export async function sendWelcomeEmail(email: string, name?: string) {
           <p style="color: #666; font-size: 16px; line-height: 1.6;">
             Get started by exploring your dashboard and setting up your account.
           </p>
-          <a href="${process.env.BASE_URL || 'http://localhost:3000'}/dashboard" 
+          <a href="${Env.baseUrl}/dashboard" 
              style="display: inline-block; background-color: #f97316; color: white; padding: 12px 24px; text-decoration: none; border-radius: 6px; margin-top: 16px;">
             Go to Dashboard
           </a>
@@ -63,7 +64,7 @@ export async function sendWelcomeEmail(email: string, name?: string) {
 
 // Password reset email template
 export async function sendPasswordResetEmail(email: string, resetToken: string) {
-  const resetUrl = `${process.env.BASE_URL || 'http://localhost:3000'}/reset-password?token=${resetToken}`;
+  const resetUrl = `${Env.baseUrl}/reset-password?token=${resetToken}`;
   
   return sendEmail({
     to: email,
@@ -98,7 +99,7 @@ export async function sendPasswordResetEmail(email: string, resetToken: string) 
 
 // Email verification template
 export async function sendVerificationEmail(email: string, verificationToken: string) {
-  const verifyUrl = `${process.env.BASE_URL || 'http://localhost:3000'}/verify-email?token=${verificationToken}`;
+  const verifyUrl = `${Env.baseUrl}/verify-email?token=${verificationToken}`;
   
   return sendEmail({
     to: email,

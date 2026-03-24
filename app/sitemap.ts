@@ -1,6 +1,7 @@
 import { MetadataRoute } from 'next';
+import { Env } from 'config/config';
 
-const siteUrl = process.env.BASE_URL || 'https://getlaunchkit.vercel.app';
+const siteUrl = Env.baseUrl;
 
 export default function sitemap(): MetadataRoute.Sitemap {
   const routes = [
