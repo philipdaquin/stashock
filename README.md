@@ -211,43 +211,137 @@ This will create a default user and team:
 - **Email:** `test@test.com`
 - **Password:** `admin123`
 
-### 5. Run Locally
+### 5. Start the Database with Docker
+
+Before running the app, you need Docker running on your machine. This starts the local services (like PostgreSQL) that the app depends on:
 
 ```bash
+docker-compose up -d
+```
+
+### 6. Initialize the Database
+
+Run the database setup script to create your schema and seed data:
+
+```bash
+pnpm db:setup
+```
+
+This script creates your database tables and adds some initial test data.
+
+### 7. Run Locally
+
+```bash
+pnpm build
 pnpm dev
 ```
 
 Open [http://localhost:3000](http://localhost:3000) in your browser.
 
-### 6. Stripe Webhooks (Development)
+---
 
-To test payment flows locally, use the Stripe CLI:
+## 🐳 First Time Setup (Step-by-Step)
+
+If you're new to SaaS development and have never worked with a codebase before, follow this guide in order. It helps you set everything up properly before touching any production services.
+
+### Step 1: Set Up Firebase Authentication
+
+Firebase handles user authentication (signing in with Google, Apple, or email).
+
+1. Go to [firebase.google.com](https://firebase.google.com) and create a new project
+2. In the left sidebar, click **Build → Authentication**, then click **Get started**
+3. Enable these sign-in methods:
+   - **Email/Password** (toggle to ON)
+   - **Google** (toggle to ON, then configure OAuth consent)
+   - **Apple** (if you want Apple sign-in)
+4. Go to **Project Settings → General → Your apps** and copy your Firebase config
+5. Create OAuth credentials:
+   - **Google**: Go to [Google Cloud Console](https://console.cloud.google.com/) → APIs & Services → Credentials
+   - **Apple**: Go to [Apple Developer Portal](https://developer.apple.com/)
+
+Add all these Firebase values to your `.env` file (see the Environment Variables section above).
+
+### Step 2: Start Docker
+
+Docker runs the local database and other services. Make sure Docker Desktop is installed and running on your computer, then:
 
 ```bash
-# Install Stripe CLI if you haven't
-# https://docs.stripe.com/stripe-cli
-
-# Login to your Stripe account
-stripe login
-
-# Forward webhooks to your local server
-stripe listen --forward-to localhost:3000/api/stripe/webhook
+docker-compose up -d
 ```
 
-Copy the webhook signing secret output by the command and add it to your `.env` file as `STRIPE_WEBHOOK_SECRET`.
+This starts all the services your app needs in the background.
+
+### Step 3: Initialize the Database
+
+The database needs to be set up before you can use the app. Run:
+
+```bash
+pnpm db:setup
+```
+
+This creates all the necessary tables and seed data. 
+
+The other scripts in the `db-scripts` folder are for **production migrations only** - don't run those locally unless you know what you're doing.
+
+### Step 4: Build and Run the App
+
+```bash
+pnpm build
+pnpm dev
+```
+
+Your app is now running at `http://localhost:3000`.
 
 ---
 
-## 🧪 Testing Payments
+## 💳 Testing Stripe Checkout
 
-Use Stripe's test card details to simulate payments:
+To test payments on your local machine:
 
-| Field | Value |
-|-------|-------|
-| Card Number | `4242 4242 4242 4242` |
-| Expiration | Any future date (e.g., `12/30`) |
-| CVC | Any 3 digits (e.g., `123`) |
-| ZIP | Any valid ZIP code |
+1. Get your Stripe API keys from [stripe.com](https://stripe.com) → Developers → API keys
+2. Add them to your `.env`:
+   ```
+   STRIPE_SECRET_KEY=sk_test_...
+   NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY=pk_test_...
+   ```
+3. Install the Stripe CLI and forward webhooks to your local machine:
+   ```bash
+   stripe login
+   stripe listen --forward-to localhost:3000/api/stripe/webhook
+   ```
+4. Copy the webhook signing secret (looks like `whsec_...`) and add it to your `.env` as `STRIPE_WEBHOOK_SECRET`
+
+Use Stripe's test card: `4242 4242 4242 4242` with any future expiry and any 3-digit CVC.
+
+---
+
+## 🗃️ Migrating Your Database Schema
+
+When you make changes to the database structure (adding tables, modifying columns, etc.), you need to "migrate" those changes to your database.
+
+### Migrating Locally
+
+1. Make your schema changes in the `lib/db/schema` folder
+2. Generate the migration:
+   ```bash
+   pnpm db:generate
+   ```
+3. Apply the migration:
+   ```bash
+   pnpm db:setup
+   ```
+
+### Migrating to Production
+
+After you've tested your changes locally, you can apply them to your live production database. There are two scripts for this:
+
+1. **`migrate-prod-seq.sh`** - Runs migrations **sequentially** from oldest to latest. Use this if you have multiple migration files and need to apply them in order.
+
+2. **`migrate-to-prod.sh`** - Applies only the **latest** migration to your production database.
+
+**Important:** Before running either script, open it and replace the `DATABASE_URL` placeholder with your **real production database URL** from Neon.
+
+NEVER run database migrations without a backup! Neon provides branching so you can test migrations safely before applying them to your main branch.
 
 ---
 
