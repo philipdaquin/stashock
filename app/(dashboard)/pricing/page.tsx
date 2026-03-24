@@ -2,6 +2,42 @@ import { checkoutAction } from '@/lib/payments/actions';
 import { Check } from 'lucide-react';
 import { getStripePrices, getStripeProducts } from '@/lib/payments/stripe';
 import { SubmitButton } from './submit-button';
+import { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'Pricing',
+  description: 'Simple, transparent pricing for LaunchKit. Start free, upgrade when you\'re ready. No hidden fees, cancel anytime.',
+  alternates: {
+    canonical: '/pricing',
+  },
+};
+
+const softwareSchema = {
+  '@context': 'https://schema.org',
+  '@type': 'SoftwareApplication',
+  name: 'LaunchKit',
+  applicationCategory: 'BusinessApplication',
+  operatingSystem: 'Web',
+  offers: [
+    {
+      '@type': 'Offer',
+      name: 'Base',
+      price: '8',
+      priceCurrency: 'USD',
+      priceValidUntil: '2026-12-31',
+      url: '/pricing',
+    },
+    {
+      '@type': 'Offer',
+      name: 'Plus',
+      price: '12',
+      priceCurrency: 'USD',
+      priceValidUntil: '2026-12-31',
+      url: '/pricing',
+    },
+  ],
+  description: 'Production-ready SaaS boilerplate with authentication, payments, and dashboard.',
+};
 
 // Prices are fresh for one hour max
 export const revalidate = 3600;
@@ -18,6 +54,10 @@ export default async function PricingPage() {
 
   return (
     <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
+      <script
+        type="application/ld+json"
+        dangerouslySetInnerHTML={{ __html: JSON.stringify(softwareSchema) }}
+      />
       <div className="mx-auto mb-10 max-w-2xl text-center">
         <p className="text-sm font-medium uppercase tracking-[0.2em] text-orange-500">
           Pricing

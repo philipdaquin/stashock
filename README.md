@@ -57,6 +57,56 @@ Run `open architecture/README.md` to view the full documentation.
 
 ---
 
+## 🔍 SEO & Search Engine Indexing
+
+LaunchKit comes with a comprehensive SEO setup to help your SaaS get indexed and rank well on search engines.
+
+### What's Included
+
+| Feature | Description |
+|---------|-------------|
+| **Dynamic Sitemap** | Auto-generated at `/sitemap.xml` listing all public pages |
+| **Robots.txt** | Configured in `/public/robots.txt` to guide crawlers |
+| **Metadata** | Page-specific titles, descriptions, and canonical URLs |
+| **OpenGraph & Twitter Cards** | Rich social previews when links are shared |
+| **JSON-LD Structured Data** | Organization, WebSite, FAQ, and SoftwareApplication schemas |
+| **PWA Manifest** | Installable as an app with `/public/manifest.json` |
+
+### JSON-LD Schemas Added
+
+- **Organization** - Your brand identity for search results
+- **WebSite** with SearchAction - Enables site search in Google
+- **FAQPage** - FAQ rich results on the landing page
+- **SoftwareApplication** - Pricing page rich results in Google
+
+### What You Need to Do
+
+1. **Create an OG Image** - Add your branded image at `/public/og-image.png` (1200x630px)
+   - This appears when links are shared on social media
+   - Use the design tool of your choice (Figma, Canva, etc.)
+
+2. **Update Organization Details** - Edit these in `/app/layout.tsx`:
+   - Replace `LaunchKit` with your product name
+   - Update social media links in the `sameAs` array
+   - Update the `BASE_URL` environment variable for production
+
+3. **Add Google Search Console Verification** - Replace the placeholder in `/app/layout.tsx`:
+   ```
+   verification: {
+     google: 'your-google-site-verification-code',
+   }
+   ```
+   Get your verification code from [Google Search Console](https://search.google.com/search-console).
+
+4. **Update Social Handles** - Update Twitter creator in `/app/layout.tsx`:
+   ```
+   twitter: {
+     creator: '@yourhandle',
+   }
+   ```
+
+---
+
 ## 📋 Required Services & Keys
 
 Before running the project, you'll need to set up accounts and obtain API keys from the following services:

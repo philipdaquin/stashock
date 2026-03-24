@@ -1,0 +1,19 @@
+# https://www.robotstxt.org/robotstxt.html
+User-agent: *
+Allow: /
+Disallow: /dashboard/*
+Disallow: /api/*
+Disallow: /billing/success
+Disallow: /billing/cancel
+Disallow: /sign-in
+Disallow: /sign-up
+Disallow: /forgot-password
+Disallow: /reset-password
+Disallow: /onboarding
+Disallow: /verify-email
+
+# Sitemap location
+Sitemap: https://getlaunchkit.vercel.app/sitemap.xml
+
+# Crawl delay for polite bots
+Crawl-delay: 1
