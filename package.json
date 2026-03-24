@@ -8,7 +8,8 @@
     "db:seed": "npx tsx lib/db/seed.ts",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
-    "db:studio": "drizzle-kit studio"
+    "db:studio": "drizzle-kit studio",
+    "db:migrate-push": "drizzle-kit generate && drizzle-kit push"
   },
   "dependencies": {
     "@radix-ui/react-separator": "^1.1.8",
