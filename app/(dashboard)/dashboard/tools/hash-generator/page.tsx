@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -235,8 +237,8 @@ async function md5Hash(str: string): Promise<string> {
 
   const convertToWordArray = (str: string): number[] => {
     const lWord: number[] = []
-    const lByteCount = str.length * 8
-    const lBytePosition = 0
+    let lByteCount = str.length * 8
+    let lBytePosition = 0
     let lWordCount = 0
 
     while (lByteCount >= 8) {

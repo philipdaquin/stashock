@@ -1,5 +1,7 @@
+'use client'
+
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
-import { Code, FileJson, Database, Calculator, ArrowRight } from 'lucide-react'
+import { Code, FileJson, Database, Calculator, ArrowRight, Link2 } from 'lucide-react'
 import Link from 'next/link'
 
 const tools = [
@@ -20,7 +22,7 @@ const tools = [
   {
     title: 'URL Encoder/Decoder',
     description: 'Encode special characters in URLs and decode encoded URLs.',
-    icon: Link,
+    icon: Link2,
     href: '/dashboard/tools/url-encode',
     color: 'bg-green-500'
   },

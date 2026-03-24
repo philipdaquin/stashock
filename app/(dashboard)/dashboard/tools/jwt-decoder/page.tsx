@@ -1,3 +1,5 @@
+'use client'
+
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card'
@@ -154,16 +156,16 @@ export default function JwtDecoderPage() {
               </CardHeader>
               <CardContent className="space-y-4">
                 <div className="flex flex-wrap gap-2">
-                  {payload.data && typeof payload.data === 'object' && 'exp' in payload.data && (
+                  {payload.data && typeof payload.data === 'object' && 'exp' in payload.data ? (
                     <Badge variant={new Date((payload.data.exp as number) * 1000) < new Date() ? 'destructive' : 'default'}>
-                      Expires: {formatExpiry(payload.data.exp as number)}
+                      {`Expires: ${formatExpiry(payload.data.exp as number)}`}
                     </Badge>
-                  )}
-                  {payload.data && typeof payload.data === 'object' && 'iat' in payload.data && (
+                  ) : null}
+                  {payload.data && typeof payload.data === 'object' && 'iat' in payload.data ? (
                     <Badge variant="outline">
-                      Issued: {new Date((payload.data.iat as number) * 1000).toLocaleString()}
+                      {`Issued: ${new Date((payload.data.iat as number) * 1000).toLocaleString()}`}
                     </Badge>
-                  )}
+                  ) : null}
                 </div>
                 <pre className="bg-muted p-4 rounded-lg overflow-x-auto text-sm">
                   {payload.json}
