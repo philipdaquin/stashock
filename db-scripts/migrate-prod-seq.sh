@@ -7,7 +7,8 @@ if [ -f .env ]; then
   export $(grep -v '^#' .env | xargs)
 fi
 
-DATABASE_URL_PROD="${DATABASE_URL_PROD}"
+DATABASE_URL_PROD=$(grep 'DATABASE_URL_PROD' .env | cut -d '=' -f2-)
+
 MIGRATIONS_DIR="./lib/db/migrations"
 
 if [ -z "$DATABASE_URL_PROD" ]; then
