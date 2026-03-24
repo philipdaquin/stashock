@@ -22,21 +22,39 @@ flowchart TB
         SC[Server Components]
     end
 
+    subgraph Config["CONFIG LAYER"]
+        direction LR
+        ENV[Environment Variables]
+        CFG[Config Module]
+    end
+
     subgraph Services["SERVICE LAYER"]
         direction LR
-        AuthS[Auth Service]
+        AuthM[Auth Module]
         UserS[User Service]
-        StripeS[Stripe Service]
-        EmailS[Email Service]
+        StripeM[Stripe Module]
+        EmailM[Email Module]
+    end
+
+    subgraph Repositories["REPOSITORY LAYER"]
+        direction LR
+        UserR[User Repository]
+        TeamR[Team Repository]
     end
 
     subgraph Data["DATA LAYER"]
-        DB[(PostgreSQL + Drizzle)]
+        direction LR
+        ORM[Drizzle ORM]
+        DB[(PostgreSQL)]
     end
 
     Client --> NextJS
     NextJS --> Services
-    Services --> Data
+    Services --> Repositories
+    Repositories --> Data
+    Config --> Services
+    Config --> Repositories
+    Config --> Data
 ```
 
 ### Technology Stack Summary
@@ -44,11 +62,19 @@ flowchart TB
 | Layer | Technology |
 |-------|------------|
 | Frontend | Next.js 14+ (App Router), React, Tailwind CSS, shadcn/ui |
-| Authentication | Firebase Auth |
+| Authentication | Firebase Auth (Admin + Client SDKs) |
 | Database | PostgreSQL (Neon) + Drizzle ORM |
 | Payments | Stripe |
 | Email | Resend |
 | State Management | React Server Components + React Hook Form |
+| Configuration | Centralized config module (config/config.ts) |
+
+### Architecture Principles
+
+1. **Single Source of Truth for Config** - All environment variables are accessed exclusively through `config/config.ts`
+2. **Repository Pattern** - All database access goes through repositories (User, Team)
+3. **Service Layer** - Business logic lives in services, which delegate data access to repositories
+4. **Separation of Concerns** - Services handle business logic, repositories handle data access, config handles environment variables
 
 ### System Components
 
@@ -66,6 +92,8 @@ flowchart TB
 | **Dashboard Pages** | 6 | general, security, billing, settings, activity, pricing |
 | **Server Actions** | 10+ | Auth, Team, User, Subscription operations |
 | **Authentication Providers** | 3 | Email/Password, Google, Apple |
+| **Services** | 4 | Auth, User, Stripe, Email modules |
+| **Repositories** | 2 | User, Team repositories |
 
 ---
 
@@ -94,6 +122,57 @@ graph TD
     Subscription --> Cancel[Cancel Plan]
 ```
 
+### Architecture Flow
+
+```mermaid
+flowchart TD
+    subgraph API["API Routes / Server Actions"]
+        AR[API Routes]
+        SA[Server Actions]
+    end
+
+    subgraph Services["Service Layer"]
+        AuthM[Auth Module<br/>lib/auth/]
+        UserS[User Service<br/>lib/services/]
+        StripeM[Stripe Module<br/>lib/payments/]
+        EmailM[Email Module<br/>lib/email/]
+    end
+
+    subgraph Repositories["Repository Layer"]
+        UserR[User Repository<br/>lib/repositories/]
+        TeamR[Team Repository<br/>lib/repositories/]
+    end
+
+    subgraph Data["Data Layer"]
+        Drizzle[Drizzle ORM]
+        Schema[Schema Definitions]
+    end
+
+    subgraph External["External Services"]
+        Firebase[Firebase Auth]
+        Stripe[Stripe API]
+        Resend[Resend API]
+    end
+
+    subgraph Config["Configuration"]
+        Config[Config Module<br/>config/config.ts]
+        Env[Environment Variables]
+    end
+
+    AR --> Services
+    SA --> Services
+    Services --> Repositories
+    Repositories --> Data
+    Data --> Drizzle
+    Config --> Services
+    Config --> Repositories
+    Config --> Drizzle
+    Services --> External
+    External --> Firebase
+    External --> Stripe
+    External --> Resend
+```
+
 ### API Design
 
 | Method | Path | Description |
@@ -116,15 +195,22 @@ erDiagram
         string email
         string password_hash
         string auth_provider
+        boolean email_verified
+        text photo_url
         string role
         timestamp created_at
+        timestamp updated_at
+        timestamp deleted_at
     }
     
     TEAMS {
         int id PK
         string name
+        timestamp created_at
+        timestamp updated_at
         string stripe_customer_id
         string stripe_subscription_id
+        string stripe_product_id
         string plan_name
         string subscription_status
     }
@@ -156,12 +242,12 @@ erDiagram
         string ip_address
     }
     
-    USERS ||--o{ TEAM_MEMBERS : ""
-    TEAMS ||--o{ TEAM_MEMBERS : ""
-    USERS ||--o{ INVITATIONS : ""
-    TEAMS ||--o{ INVITATIONS : ""
-    TEAMS ||--o{ ACTIVITY_LOGS : ""
-    USERS ||--o{ ACTIVITY_LOGS : ""
+    USERS ||--o{ TEAM_MEMBERS : "members"
+    TEAMS ||--o{ TEAM_MEMBERS : "members"
+    USERS ||--o{ INVITATIONS : "sent"
+    TEAMS ||--o{ INVITATIONS : "invitations"
+    TEAMS ||--o{ ACTIVITY_LOGS : "logs"
+    USERS ||--o{ ACTIVITY_LOGS : "logs"
 ```
 
 ### Activity Diagram - User Registration Flow
@@ -175,9 +261,9 @@ flowchart TD
     ShowError --> FillForm
     
     Validate -->|Valid| CreateFirebase[Create Firebase User]
-    CreateFirebase --> CreateTeam[Create Team]
-    CreateTeam --> CreateUser[Create User Record]
-    CreateUser --> SendWelcome[Send Welcome Email]
+    CreateFirebase --> CreateTeam[Create Team via TeamRepository]
+    CreateTeam --> CreateUser[Create User via UserRepository]
+    CreateUser --> SendWelcome[Send Welcome Email via Email Module]
     SendWelcome --> Redirect[Redirect to Dashboard]
     Redirect --> End([End])
 ```
@@ -189,6 +275,7 @@ sequenceDiagram
     participant Owner
     participant Dashboard
     participant Server
+    participant TeamRepo[Team Repository]
     participant Database
     participant Resend
 
@@ -196,11 +283,13 @@ sequenceDiagram
     Dashboard->>Owner: 2. Show Invite Form
     Owner->>Dashboard: 3. Fill & Submit
     Dashboard->>Server: 4. Create Invitation
-    Server->>Database: 5. INSERT invitation
-    Database-->>Server: 6. Return invitation
-    Server->>Resend: 7. Send invite email
-    Resend-->>Owner: 8. Deliver email
-    Dashboard-->>Owner: 9. Show success
+    Server->>TeamRepo: 5. INSERT invitation
+    TeamRepo->>Database: 6. INSERT invitation
+    Database-->>TeamRepo: 7. Return invitation
+    TeamRepo-->>Server: 8. Return invitation
+    Server->>Resend: 9. Send invite email
+    Resend-->>Owner: 10. Deliver email
+    Dashboard-->>Owner: 11. Show success
 ```
 
 ---
@@ -310,6 +399,17 @@ flowchart LR
         AuthCheck[Auth Check]
     end
     
+    subgraph ServiceLayer["Service Layer"]
+        UserService[User Service]
+        StripeModule[Stripe Module]
+        EmailModule[Email Module]
+    end
+    
+    subgraph RepositoryLayer["Repository Layer"]
+        UserRepo[User Repository]
+        TeamRepo[Team Repository]
+    end
+    
     subgraph Database
         Drizzle[Drizzle ORM]
         Postgres[(PostgreSQL)]
@@ -319,8 +419,13 @@ flowchart LR
     ClientComp --> ServerActions
     ServerActions --> Zod
     Zod --> AuthCheck
-    AuthCheck --> Drizzle
+    AuthCheck --> UserService
+    UserService --> UserRepo
+    UserRepo --> TeamRepo
+    TeamRepo --> Drizzle
     Drizzle --> Postgres
+    StripeModule --> TeamRepo
+    EmailModule --> UserRepo
 ```
 
 ### API Sequence Diagram - Stripe Checkout
@@ -331,6 +436,7 @@ sequenceDiagram
     participant Dashboard
     participant Server
     participant Stripe
+    participant TeamRepo[Team Repository]
     participant Database
 
     User->>Dashboard: 1. Click Upgrade
@@ -344,9 +450,10 @@ sequenceDiagram
     
     User->>Stripe: 9. Complete Payment
     Stripe-->>Server: 10. Webhook
-    Server->>Database: 11. Update team subscription
-    Database-->>Server: 12. Confirm
-    Server-->>Stripe: 13. Acknowledge
+    Server->>TeamRepo: 11. Update team subscription
+    TeamRepo->>Database: 12. UPDATE teams
+    Database-->>TeamRepo: 13. Confirm
+    TeamRepo-->>Server: 14. Acknowledge
 ```
 
 ### Entity Relationship Diagram (Frontend)
@@ -397,16 +504,39 @@ graph TD
 
 ### Environment Variables Reference
 
-| Variable | Description | Required |
-|----------|-------------|----------|
-| `DATABASE_URL` | PostgreSQL connection string | Yes |
-| `NEXT_PUBLIC_FIREBASE_*` | Firebase config (client) | Yes |
-| `FIREBASE_*` | Firebase credentials (server) | Yes |
-| `STRIPE_SECRET_KEY` | Stripe API key | Yes |
-| `STRIPE_WEBHOOK_SECRET` | Stripe webhook signing secret | Yes |
-| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | Stripe public key | Yes |
-| `RESEND_API_KEY` | Resend API key | Yes |
-| `NEXT_PUBLIC_APP_URL` | Application URL | Yes |
+All environment variables are accessed exclusively through `config/config.ts`. No module should access `process.env` directly.
+
+| Variable | Config Property | Required |
+|----------|-----------------|----------|
+| `DATABASE_URL` | `Env.databaseUrl` | Yes |
+| `DATABASE_URL_LOCAL` | `Env.databaseUrlLocal` | No |
+| `DATABASE_URL_PROD` | `Env.databaseUrlProduction` | No |
+| `DATABASE_TARGET` | `Env.databaseTarget` | No |
+| `POSTGRES_URL` | `Env.databaseUrl` | Yes |
+| `NEXT_PUBLIC_FIREBASE_*` | `Env.firebasePublicConfig.*` | Yes |
+| `FIREBASE_PROJECT_ID` | `Env.firebaseProjectId` | Yes |
+| `FIREBASE_CLIENT_EMAIL` | `Env.firebaseClientEmail` | Yes |
+| `FIREBASE_PRIVATE_KEY` | `Env.firebasePrivateKey` | Yes |
+| `AUTH_SECRET` | `Env.authSecret` | Yes |
+| `STRIPE_SECRET_KEY` | `Env.stripeSecretKey` | Yes |
+| `STRIPE_WEBHOOK_SECRET` | `Env.stripeWebhookSecret` | Yes |
+| `NEXT_PUBLIC_STRIPE_PUBLISHABLE_KEY` | via Env | Yes |
+| `RESEND_API_KEY` | `Env.resendApiKey` | No |
+| `EMAIL_FROM` | `Env.emailFrom` | No |
+| `BASE_URL` | `Env.baseUrl` | Yes |
+| `NEXT_PUBLIC_APP_URL` | `Env.publicAppUrl` | Yes |
+
+### Config Module API
+
+```typescript
+// Access patterns
+Env.authSecret              // string - required
+Env.stripeSecretKey         // string | undefined
+Env.baseUrl                 // string
+Env.firebasePublicConfig    // { apiKey, authDomain, ... }
+Env.databaseUrl             // string | undefined
+Env.isProduction            // boolean
+```
 
 ---
 
@@ -414,13 +544,88 @@ graph TD
 
 ```
 launchkit/
-├── app/                    # Next.js App Router
-│   ├── (dashboard)/       # Protected dashboard routes
-│   ├── (login)/           # Auth routes
-│   ├── (marketing)/       # Public pages
-│   └── api/               # API routes
-├── architecture/          # This documentation
-├── components/            # React components
-├── lib/                   # Core libraries
-└── README.md              # Project overview
+├── app/                          # Next.js App Router
+│   ├── (dashboard)/              # Protected dashboard routes
+│   │   ├── actions.ts            # Dashboard server actions
+│   │   └──...
+│   ├── (login)/                  # Auth routes
+│   │   ├── actions.ts            # Login/signup server actions
+│   │   └──...
+│   ├── (marketing)/              # Public pages
+│   ├── api/                      # API routes
+│   │   ├── auth/                 # Auth API routes
+│   │   ├── stripe/               # Stripe API routes
+│   │   ├── team/                 # Team API routes
+│   │   └── user/                 # User API routes
+│   └── layout.tsx
+├── architecture/                 # This documentation
+├── components/                   # React components
+├── config/                       # Configuration layer
+│   └── config.ts                 # Centralized env access
+├── lib/                          # Core libraries
+│   ├── auth/                     # Authentication module
+│   │   ├── firebase.ts           # Firebase Admin SDK
+│   │   ├── firebase-client.ts     # Firebase Client SDK
+│   │   ├── session.ts             # JWT session handling
+│   │   └── session-firebase.ts   # Firebase session handling
+│   ├── db/                       # Database layer
+│   │   ├── schema.ts             # Drizzle schema definitions
+│   │   ├── drizzle.ts            # Database connection
+│   │   ├── queries.ts            # Query helpers
+│   │   ├── seed.ts               # Database seeding
+│   │   └── setup.ts              # Database setup
+│   ├── email/                    # Email module
+│   │   └── resend.ts             # Resend integration
+│   ├── payments/                 # Payments module
+│   │   ├── stripe.ts             # Stripe integration
+│   │   ├── checkout.ts           # Checkout helpers
+│   │   └── actions.ts            # Payment server actions
+│   ├── repositories/             # Repository layer
+│   │   ├── shared.ts             # Base repository class
+│   │   ├── user-repository.ts     # User data access
+│   │   └── team-repository.ts    # Team data access
+│   ├── services/                 # Service layer
+│   │   └── user-service.ts       # User business logic
+│   ├── middleware.ts             # Next.js middleware
+│   └── utils.ts                  # Utility functions
+├── db-scripts/                   # Database scripts
+├── public/                       # Static assets
+└── README.md                      # Project overview
 ```
+
+---
+
+## Module Responsibilities
+
+### Config Layer (`config/config.ts`)
+- Loads and validates environment variables
+- Exposes typed getters for all configuration values
+- Single source of truth for all env access
+
+### Auth Module (`lib/auth/`)
+- **firebase.ts** - Firebase Admin SDK initialization and operations
+- **firebase-client.ts** - Firebase Client SDK for browser
+- **session.ts** - JWT-based session handling (password auth)
+- **session-firebase.ts** - Firebase session cookie handling
+
+### Services (`lib/services/`)
+- **user-service.ts** - User registration, profile management, team creation
+- Contains business logic only
+- Delegates all database access to repositories
+
+### Repositories (`lib/repositories/`)
+- **user-repository.ts** - User CRUD operations, queries
+- **team-repository.ts** - Team CRUD, membership, subscription updates
+- Single source of truth for database access
+- No business logic, only data access
+
+### Payments Module (`lib/payments/`)
+- **stripe.ts** - Stripe API integration, checkout sessions, webhooks
+- **checkout.ts** - Checkout session sync helpers
+
+### Email Module (`lib/email/`)
+- **resend.ts** - Email sending via Resend API
+
+### Database Layer (`lib/db/`)
+- **schema.ts** - Drizzle ORM table definitions
+- **drizzle.ts** - Database connection management
