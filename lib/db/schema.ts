@@ -82,6 +82,7 @@ export const teamsRelations = relations(teams, ({ many }) => ({
   teamMembers: many(teamMembers),
   activityLogs: many(activityLogs),
   invitations: many(invitations),
+  inventoryItems: many(inventoryItems),
 }));
 
 export const usersRelations = relations(users, ({ many }) => ({
@@ -150,3 +151,32 @@ export enum ActivityType {
   INVITE_TEAM_MEMBER = 'INVITE_TEAM_MEMBER',
   ACCEPT_INVITATION = 'ACCEPT_INVITATION',
 }
+
+// Inventory Items table
+export const inventoryItems = pgTable('inventory_items', {
+  id: serial('id').primaryKey(),
+  teamId: integer('team_id')
+    .notNull()
+    .references(() => teams.id),
+  name: varchar('name', { length: 255 }).notNull(),
+  sku: varchar('sku', { length: 50 }),
+  description: text('description'),
+  quantity: integer('quantity').notNull().default(0),
+  costPrice: integer('cost_price_cents').notNull().default(0), // stored in cents
+  sellPrice: integer('sell_price_cents').notNull().default(0), // stored in cents
+  category: varchar('category', { length: 100 }),
+  imageUrl: text('image_url'),
+  location: varchar('location', { length: 100 }), // where stored (e.g., "closet", "garage")
+  createdAt: timestamp('created_at').notNull().defaultNow(),
+  updatedAt: timestamp('updated_at').notNull().defaultNow(),
+});
+
+export const inventoryItemsRelations = relations(inventoryItems, ({ one }) => ({
+  team: one(teams, {
+    fields: [inventoryItems.teamId],
+    references: [teams.id],
+  }),
+}));
+
+export type InventoryItem = typeof inventoryItems.$inferSelect;
+export type NewInventoryItem = typeof inventoryItems.$inferInsert;
