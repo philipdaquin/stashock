@@ -81,6 +81,12 @@ Run the migration to create the `inventory_items` table:
 pnpm db:migrate
 ```
 
+Or manually run the SQL:
+
+```bash
+psql $DATABASE_URL -f lib/db/migrations/0001_stashock_inventory.sql
+```
+
 ## Next Steps
 
 - [ ] Add low stock alerts
